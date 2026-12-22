@@ -29,3 +29,15 @@ header #connection,header #profileGreeting{display:none!important}
 #frontier-link{font-weight:800;color:#a5d9ff}
 #library [data-id=frontier] .preview{background:radial-gradient(ellipse at 62% 48%,#77c2ee6b 0,transparent 48%),linear-gradient(130deg,#16364d,#101a28)}
 #library [data-id=frontier] .preview i{color:#c3e7fc}
+
+/* Launcher: let content determine card height; avoid flex shrink overlap. */
+html{scroll-padding-top:100px}
+main h2{scroll-margin-top:100px}
+#library{align-items:stretch}
+#library .card{height:auto!important;min-height:0;max-height:none!important;min-width:0;display:flex;flex-direction:column}
+#library .card>.preview{flex:0 0 auto}
+#library .card>h3,#library .card>p,#library .card>.count,#library .card>.card-actions{position:static!important;flex-shrink:0;min-width:0;overflow-wrap:anywhere}
+#library .card>p{flex:0 0 auto;height:auto!important;min-height:0;max-height:none!important;line-height:1.5;overflow:visible;display:block;-webkit-line-clamp:unset}
+#library .card>.count{margin-top:auto;display:block;line-height:1.4;padding-top:4px}
+#library .card>.card-actions{margin-top:0}
+@media(max-width:480px){#library{grid-template-columns:1fr}html{scroll-padding-top:0}main h2{scroll-margin-top:0}}
