@@ -122,6 +122,40 @@ async function library(req,db,user,method){
   :await db.prepare('UPDATE nexus_library SET snapshot=?,revision=revision+1,updated=? WHERE user_id=? AND revision=? RETURNING revision').bind(content,now,user.id,b.revision).first();
  return row?response({ok:true,revision:row.revision,updated:now}):response({error:'Cloud library changed on another device. Reopen, restore and merge, then save again.'},409);
 }
+// Only Google-verified email claims persisted by googleAccount can confer owner access.
+const ownerEmail='junesworldb960@gmail.com';
+const isOwner=u=>u?.provider==='google'&&u.email?.trim().toLowerCase()===ownerEmail;
+const portalInitialized=new WeakMap();
+const defaultPortal=()=>({featured:'drift',announcement:'',revision:0,updated:null});
+async function portalSetup(db){
+ if(!portalInitialized.has(db)){
+  const pending=db.prepare('CREATE TABLE IF NOT EXISTS nexus_portal (id INTEGER PRIMARY KEY CHECK(id=1), featured TEXT NOT NULL, announcement TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=1), updated BIGINT NOT NULL)').run();
+  portalInitialized.set(db,pending);
+  try{await pending}catch(e){portalInitialized.delete(db);throw e}
+ }else await portalInitialized.get(db);
+}
+async function readPortal(db){
+ await portalSetup(db);
+ const row=await db.prepare('SELECT featured,announcement,revision,updated FROM nexus_portal WHERE id=1').first();
+ return row?{featured:libraryApps.has(row.featured)?row.featured:'drift',announcement:String(row.announcement).slice(0,180),revision:Number(row.revision),updated:Number(row.updated)}:defaultPortal();
+}
+async function ownerDashboard(req,db,u,m,origin){
+ if(!isOwner(u))return response({error:'Owner access requires the verified owner Google account.'},403);
+ if(m==='GET'){
+  const [portal,users,scores]=await Promise.all([readPortal(db),db.prepare('SELECT COUNT(*) AS n FROM users').first(),db.prepare('SELECT COUNT(*) AS n FROM nexus_scores').first()]);
+  return response({portal,stats:{accounts:Number(users.n),scoreRecords:Number(scores.n)}});
+ }
+ if(m!=='POST')return response({error:'Method not allowed'},405);
+ if(req.headers.get('Origin')!==origin)return response({error:'Same-origin requests only'},403);
+ const b=await body(req,4096);
+ if(!libraryApps.has(b?.featured)||typeof b?.announcement!=='string'||b.announcement.length>180||!Number.isSafeInteger(b?.revision)||b.revision<0||b.revision>=2147483647)return response({error:'Choose a valid world, a message of up to 180 characters and a valid revision.'},400);
+ await portalSetup(db);
+ const announcement=b.announcement.trim(),updated=Date.now();
+ const row=b.revision===0
+ ?await db.prepare('INSERT INTO nexus_portal(id,featured,announcement,revision,updated) VALUES(1,?,?,1,?) ON CONFLICT(id) DO NOTHING RETURNING revision').bind(b.featured,announcement,updated).first()
+ :await db.prepare('UPDATE nexus_portal SET featured=?,announcement=?,revision=revision+1,updated=? WHERE id=1 AND revision=? RETURNING revision').bind(b.featured,announcement,updated,b.revision).first();
+ return row?response({ok:true,portal:{featured:b.featured,announcement,updated,revision:Number(row.revision)}}):response({error:'Portal settings changed. Reload before publishing again.'},409);
+}
 async function accounts(req,env){
  const db=env.NEXUS_DB||env.DB,store=env.NEXUS_WORLDS,p=new URL(req.url),route=p.pathname.slice('/api/nexus/'.length),m=req.method;
  if(req.headers.get('Sec-Fetch-Site')==='cross-site'||(req.headers.get('Origin')&&req.headers.get('Origin')!==p.origin))return response({error:'Same-origin requests only'},403);
@@ -136,6 +170,10 @@ async function accounts(req,env){
   // replacement of the nonce. No user credentials or Google token are stored here.
   const nonce=random(32);
   return response({...details,configured:true,nonce,expiresIn:600},200,{'Set-Cookie':nonceCookie(p,nonce,600)});
+ }
+ if(route==='portal'&&m==='GET'){
+  if(!databaseReady(db))return response({...defaultPortal(),available:false});
+  try{return response({...await readPortal(db),available:true})}catch{return response({...defaultPortal(),available:false})}
  }
  if(!databaseReady(db))return route==='status'?response({configured:false,code:'D1_MISSING'}):response({error:'Set DATABASE_URL to activate cloud accounts',code:'D1_MISSING'},503);
  try{
@@ -174,6 +212,8 @@ async function accounts(req,env){
  }
  if(route==='logout'&&m==='POST'){const t=await token(req);if(t)await db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(t).run();return response({ok:true},200,{'Set-Cookie':cookie('',0,p.protocol==='https:')})}
  const u=await auth(req,db);if(!u||req.headers.get('X-Nexus-Account')!==u.id)return response({error:'Sign in to the matching account first.'},401);
+ if(route==='owner/access'&&m==='GET')return response({owner:isOwner(u)});
+ if(route==='owner/dashboard')return await ownerDashboard(req,db,u,m,p.origin);
  if(route==='library')return await library(req,db,u,m);
  if(route==='password'&&m==='POST'){
   if(u.provider==='google')return response({error:'Manage your password through Google.'},403);
@@ -290,7 +330,7 @@ export default {
     if(!path.startsWith('/api/')){
       if(!env.ASSETS||typeof env.ASSETS.fetch!=='function')return reply({error:'Worker is active, but its ASSETS binding is missing.'},503);
       const r=await env.ASSETS.fetch(request);
-      const html=r.headers.get('Content-Type')?.includes('text/html'),fresh=html||path==='/sw.js'||path==='/build.json'||path==='/refresh.html'||path==='/refresh'||path==='/account.js'||path==='/hub.css'||path.startsWith('/nexus-launch.')||path==='/google-config.json'||path==='/cloud-check.html';
+      const html=r.headers.get('Content-Type')?.includes('text/html'),fresh=html||path==='/sw.js'||path==='/build.json'||path==='/refresh.html'||path==='/refresh'||path==='/account.js'||path==='/owner.js'||path==='/hub.css'||path.startsWith('/nexus-launch.')||path==='/google-config.json'||path==='/cloud-check.html';
       if(!fresh)return r;
       const out=new Response(r.body,r);
       out.headers.set('Cache-Control','no-cache, must-revalidate');

@@ -105,3 +105,30 @@ console.log('PASS: pinned owner ID even without assets, stale env override ignor
 
 const htmlAsset=await worker.fetch(new Request(origin+'/'),{ASSETS:{fetch:async()=>new Response('<html>new</html>',{headers:{'Content-Type':'text/html'}})}});assert.match(htmlAsset.headers.get('Cache-Control'),/no-cache/);assert.equal(htmlAsset.headers.get('Cross-Origin-Opener-Policy'),'same-origin-allow-popups');
 const swAsset=await worker.fetch(new Request(origin+'/sw.js'),{ASSETS:{fetch:async()=>new Response('worker',{headers:{'Content-Type':'application/javascript'}})}});assert.match(swAsset.headers.get('Cache-Control'),/no-cache/);assert.equal(swAsset.headers.get('Service-Worker-Allowed'),'/');
+
+// Owner settings are public only after a verified owner has published them.
+let pub=await call('portal');assert.equal(pub.status,200);assert.deepEqual(await pub.json(),{featured:'drift',announcement:'',revision:0,updated:null,available:true});
+assert.equal((await call('portal',{environment:{ASSETS:assets}})).status,200);
+assert.equal((await call('owner/dashboard')).status,401);
+assert.equal((await call('owner/dashboard',{cookie:b.cookie,id:b.d.id})).status,403);
+assert.deepEqual(await (await call('owner/access',{cookie:b.cookie,id:b.d.id})).json(),{owner:false});
+const unverified=await signin({sub:'444444444444444444444',email:'junesworldb960@gmail.com',email_verified:false});
+assert.equal(unverified.d.email,'');assert.equal((await call('owner/dashboard',{cookie:unverified.cookie,id:unverified.d.id})).status,403);
+const owner=await signin({sub:'555555555555555555555',email:'junesworldb960@gmail.com',email_verified:true,name:'Nexus Owner'});
+assert.deepEqual(await (await call('owner/access',{cookie:owner.cookie,id:owner.d.id})).json(),{owner:true});
+assert.equal((await call('owner/dashboard',{cookie:b.cookie,id:owner.d.id})).status,401);
+let panel=await call('owner/dashboard',{cookie:owner.cookie,id:owner.d.id});assert.equal(panel.status,200);const dashboard=await panel.json();assert.equal(dashboard.portal.revision,0);assert.equal(typeof dashboard.stats.accounts,'number');assert.equal(typeof dashboard.stats.scoreRecords,'number');
+const settings={featured:'christmas',announcement:'Happy holidays from Nexus!',revision:0};
+const publish=(body,extra={})=>call('owner/dashboard',{method:'POST',body,cookie:owner.cookie,id:owner.d.id,...extra});
+assert.equal((await publish(settings,{cookie:b.cookie,id:b.d.id})).status,403);
+assert.equal((await publish(settings,{originHeader:'https://evil.example'})).status,403);
+assert.equal((await publish(settings,{originHeader:''})).status,403);
+assert.equal((await publish({...settings,featured:'https://evil.example'})).status,400);
+assert.equal((await publish({...settings,announcement:'x'.repeat(181)})).status,400);
+assert.equal((await publish(settings)).status,200);
+assert.equal((await publish(settings)).status,409);
+const live=await (await call('portal')).json();assert.equal(live.announcement,settings.announcement);assert.equal(live.featured,'christmas');assert.equal(live.revision,1);assert.equal(live.stats,undefined);
+assert.equal((await publish({featured:'drift',announcement:'',revision:1})).status,200);
+assert.equal((await (await call('portal')).json()).announcement,'');
+assert.equal((await call('owner/dashboard',{cookie:owner.cookie,id:owner.d.id,method:'DELETE'})).status,405);
+console.log('PASS: owner authorization, unverified email and spoof protection, public read, input validation, same-origin publishing and revision conflict.');

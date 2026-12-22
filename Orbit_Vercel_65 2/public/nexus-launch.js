@@ -111,5 +111,23 @@ byId('nx-cloud').onclick=async()=>{
  const deleteBtn=btn('Delete cloud copy',run(async()=>{if(!remote?.snapshot||!confirm('Delete your cloud library backup? Device data will be kept.'))return;await account.api('library','DELETE',{revision:remote.revision},true);await refresh();status.textContent='Cloud library copy deleted.'}));actions.append(saveBtn,loadBtn,deleteBtn);host.append(actions);saveBtn.disabled=loadBtn.disabled=deleteBtn.disabled=true;
  try{await refresh();saveBtn.disabled=false;loadBtn.disabled=deleteBtn.disabled=!remote.snapshot}catch(e){status.textContent=e.message}
 };
+// Public settings never gate gameplay or loading the local catalog.
+async function portalSettings(){
+ try{
+  const settings=await account.api('portal');
+  if(!settings.available)return;
+  const game=apps.find(x=>x.id===settings.featured),featured=byId('startDrift');
+  if(game){featured.textContent=game.name+' →';featured.onclick=()=>openApp(game.id)}
+  const message=String(settings.announcement||'');
+  byId('nx-announcement-text').textContent=message;byId('nx-announcement').hidden=!message;
+ }catch{}
+}
+async function verifyOwner(){
+ const link=byId('nx-owner-link');link.hidden=true;
+ if(account.identity.kind!=='cloud')return;
+ try{link.hidden=(await account.api('owner/access','GET',undefined,true)).owner!==true}catch{}
+}
+portalSettings();verifyOwner();
+window.addEventListener('pageshow',verifyOwner);
 render();window.addEventListener('pageshow',updateDesk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDesk()});
 })();
