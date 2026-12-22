@@ -504,13 +504,19 @@ function gameProfile(host){
  const title=appDirectory.find(x=>x[0]===appId)?.[1]||appId;
  const row=activity()[appId]||{};
  const box=el('section','',host);box.className='nx-game-profile';
- el('h3',title+' profile',box);
+ const hero=el('div','',box);hero.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
+ const avatar=el('span','',hero);avatar.style.cssText='width:48px;height:48px;border-radius:50%;background:#284b40;display:grid;place-items:center;overflow:hidden;font-size:22px;flex:none';
+ if(identity.picture){const img=el('img','',avatar);img.src=identity.picture;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover'}else avatar.textContent=identity.name.slice(0,1).toUpperCase();
+ const heading=el('div','',hero);el('h3',title+' profile',heading);el('small',identity.name,heading);
  const metrics=el('div','',box);metrics.className='nx-game-metrics';
  for(const [label,value] of [['Player',identity.name],['Visits',String(row.visits||0)],['Time played',Math.floor((row.seconds||0)/60)+' min'],['Level',String(getXP().level)]]){const cell=el('div','',metrics);el('small',label,cell);el('strong',value,cell)}
  const prefix=appId==='dead-signal'?'deadsignal':appId==='summit'?'four':appId;
  let bestScore=0;
  for(const key of ['run','daily','gauntlet','marathon','cup','packs','trail'])bestScore=Math.max(bestScore,Number(read(scope('nexus.best.'+prefix+'_'+key),0))||0);
- if(bestScore>0)el('p','Personal best · '+bestScore.toLocaleString(),box);
+ el('p',bestScore>0?'Personal best · '+bestScore.toLocaleString():'No supported personal best recorded yet.',box);
+ const achievements=el('div','',box);el('h3','Activity milestones',achievements);
+ for(const [name,done] of [['First visit',row.visits>=1],['Regular player',row.visits>=10],['One hour in game',row.seconds>=3600],['Personal record',bestScore>0]])el('p',(done?'✓ ':'○ ')+name,achievements);
+ if(row.last)el('p','Last active · '+new Date(row.last).toLocaleDateString(),box);
  el('p',identity.kind==='guest'?'Playing as guest. Create a profile to keep your own progress.':'Progress is scoped to your selected profile. Supported cloud scores sync when signed in.',box);
 }
 function displayPanel(host){
@@ -540,7 +546,7 @@ function show(section){
  const btn=(host,text,fn,cls='')=>{const b=el('button',text,host);b.type='button';b.className=cls;b.onclick=run(fn);return b};
  const msg=el('p');msg.setAttribute('role','alert');msg.className='nx-msg';
  const close=btn(d,'Close',()=>d.close());close.style.float='right';
- el('small','N E X U S   /   U N I F I E D   S S O',d);el('h2','One sign-in, every game',d);
+ el('small','N E X U S   /   U N I F I E D   S S O',d);el('h2',appId?(appDirectory.find(x=>x[0]===appId)?.[1]||appId)+' · Player profile':'One sign-in, every game',d);
  const info=el('p','Sign in once here to stay signed in across Wordwise, Chess Studio, Voxelcraft, Vault, and all 27 Orbit apps.',d);info.setAttribute('role','status');d.append(msg);
 
  // Global XP card
@@ -746,7 +752,7 @@ function updateDock(){
  if(identity.picture){const img=document.createElement('img');img.src=identity.picture;img.alt='';av.append(img)}
  else{av.textContent=identity.kind==='guest'?'✦':identity.name.slice(0,1).toUpperCase()}
  const txt=document.createElement('span');
- txt.textContent=identity.kind==='guest'?'Profile · Guest':'Profile · '+identity.name+' · Lv '+xp.level;
+ txt.textContent=appId?'Game profile · '+identity.name:(identity.kind==='guest'?'Profile · Guest':'Profile · '+identity.name+' · Lv '+xp.level);
  dockBtn.append(av,txt);
  dockBtn.setAttribute('aria-label','Open player profile');dockBtn.title=identity.kind==='guest'?'Sign in once to unlock unified saves across all Nexus games':(identity.name+' ('+identity.kind+') · '+xp.xp+' XP · Click to manage');
 }
@@ -754,7 +760,7 @@ function ensureDock(){
  if(isHome||dock||!document.body)return;
  dock=document.createElement('div');dock.id='nxSsoDock';dock.setAttribute('aria-label','Nexus account dock');
  const home=document.createElement('a');home.className='nx-dock-home';home.href=rootPrefix+'index.html';home.textContent='← Nexus';
- dockBtn=document.createElement('button');dockBtn.type='button';dockBtn.className='nx-dock-btn';dockBtn.onclick=()=>show();
+ dockBtn=document.createElement('button');dockBtn.type='button';dockBtn.className='nx-dock-btn';dockBtn.onclick=()=>show('game');
  if(!standalone||location.protocol!=='file:')dock.append(home);dock.append(dockBtn);
  const display=document.createElement('button');display.type='button';display.className='nx-dock-display';display.textContent='☀ Display';display.setAttribute('aria-label','Game display settings');display.onclick=()=>show('display');dock.append(display);
  document.body.append(dock);
@@ -823,7 +829,7 @@ html.orbit-canvas-boost canvas{filter:brightness(var(--orbit-canvas-boost)) !imp
 `,document.head);
 
 function autoOpenGameProfile(){
- try{const u=new URL(location.href);if(u.searchParams.get('orbit_profile')!=='1')return;u.searchParams.delete('orbit_profile');history.replaceState(history.state,'',u.href);setTimeout(()=>show(),120)}catch{}
+ try{const u=new URL(location.href);if(u.searchParams.get('orbit_profile')!=='1')return;u.searchParams.delete('orbit_profile');history.replaceState(history.state,'',u.href);setTimeout(()=>show('game'),120)}catch{}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoOpenGameProfile,{once:true});else autoOpenGameProfile();
 window.NexusAccount={
