@@ -798,3 +798,8 @@ th {
 
 /* Native hidden must override layout styles: otherwise the transparent pause layer blurs and intercepts the live arena. */
 [hidden]{display:none!important}
+
+/* Keep the HUD readable at every user-selected brightness level. */
+.hud-center{background:rgba(9,15,13,.88);padding:5px 14px 7px;border-radius:10px;border:1px solid rgba(203,244,183,.22)}
+.hud-center .hud-mono{color:#d3e4cf}
+@media(max-width:500px){.hud-center{padding:4px 6px}.hud-wave{font-size:20px}.hud-center .hud-mono{font-size:9px}}

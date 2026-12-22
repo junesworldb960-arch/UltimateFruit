@@ -1486,7 +1486,7 @@ export class GameEngine {
     c.scale(this.scale, this.scale);
     c.translate(-this.camera.x, -this.camera.y);
     const visibility = Number.isFinite(this.settings.visibility) ? clamp(this.settings.visibility,0,1) : 0.85;
-    c.filter = `brightness(${1.1 + visibility * 1.15})`;
+    c.filter = `brightness(${0.9 + visibility * 0.85})`;
     c.drawImage(this.map, 0, 0);
     c.filter = "none";
     const view = {

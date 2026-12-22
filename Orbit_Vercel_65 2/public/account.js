@@ -491,7 +491,7 @@ function profileActivity(host){
 // Per-profile, per-game display and dock preferences. No game data is reset.
 const displayKey=()=>scope('orbit.display.v1.'+(appId||'home'));
 const dockPositions=['br','bl','tr','tl','bc'];
-let displayPref=(()=>{const v=read(displayKey(),{});return {brightness:Math.max(1,Math.min(2.5,Number(v?.brightness)||(appId==='dead-signal'?1.35:1))),position:dockPositions.includes(v?.position)?v.position:appId==='dead-signal'?'bc':'br'}})();
+let displayPref=(()=>{const v=read(displayKey(),{});return {brightness:Math.max(1,Math.min(2.5,Number(v?.brightness)||(appId==='dead-signal'?1.15:1))),position:dockPositions.includes(v?.position)?v.position:appId==='dead-signal'?'bc':'br'}})();
 function applyDisplay(){
  document.documentElement.classList.toggle('orbit-canvas-boost',displayPref.brightness>1);
  document.documentElement.style.setProperty('--orbit-canvas-boost',String(displayPref.brightness));
