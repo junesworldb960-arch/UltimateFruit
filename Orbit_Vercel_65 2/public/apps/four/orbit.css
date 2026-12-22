@@ -1,0 +1,58 @@
+#precision:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:9px;background:#192539;border:1px solid #3b5771;color:#f3f7ff;border-radius:16px;padding:12px;margin:10px 0}#precision label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#precision label[hidden]{display:none}#boardMeta{font-size:13px;color:#a9f9d4}#precision select{max-width:100%}#precision button{min-height:38px}#gamePage .tiles button{overflow-wrap:anywhere;min-width:0}
+body{background:#0b0d18!important;color:#edf0ff!important;color-scheme:dark}
+.shell{max-width:1300px!important}
+#orbit{display:grid;grid-template-columns:35fr 65fr;gap:4%;padding:clamp(16px,3vw,42px);margin:16px 0 24px;background:radial-gradient(ellipse at 0% 100%,#37236b,transparent 70%),#17192d;border:1px solid #414262;border-radius:26px;font-family:system-ui;color:#f4f6ff}
+#orbit *{box-sizing:border-box}
+#orbit button{cursor:pointer;border-radius:12px;transition:background .14s,transform .14s;background:#2d304b;color:#eeeefe;border:1px solid #4b4d69;font:650 14px system-ui;padding:10px 14px;min-width:0;min-height:0}
+#orbit button:hover:enabled{transform:translateY(-2px);border-color:#72fddd}
+#orbit button:disabled{opacity:.35;cursor:default}
+#orbit button[hidden],#orbitTools[hidden]{display:none!important}
+.oLead{align-self:center;min-width:0}
+#orbit small{color:#adadce;font:700 11px/1.45 ui-monospace,monospace;letter-spacing:.09em}
+#orbit h1{font:900 clamp(48px,6.3vw,86px)/1.05 system-ui;letter-spacing:-.08em;margin:10px 0;color:#fff}
+#orbit h1 span{color:#73f6d0}
+#orbit p{color:#c2c4e0;font:15px/1.55 system-ui;max-width:350px}
+.oModes{display:grid;gap:7px;margin:20px 0}
+#orbit .oModes button{display:flex;align-items:center;gap:14px;text-align:left;background:#191a32;font-size:16px}
+#orbit .oModes button[aria-pressed=true]{background:#383260;border-color:#ac9dff}
+.oModes b{color:#96f6d9;font:700 15px monospace}
+#orbit .oModes small{display:block;letter-spacing:0;font:12px/1.6 system-ui}
+.oUser,.oBar,.oHud,#orbitTools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#orbit .oUser button{font-size:12px;padding:8px}
+.oDeck{background:#101224;box-shadow:0 15px 32px #060a1933;border-radius:20px;border:1px solid #393b5c;padding:clamp(12px,2.3vw,32px);min-width:0;align-self:center}
+.oHud{justify-content:space-between;font:700 13px ui-monospace,monospace;color:#b9bfde}
+.oHud strong{color:#7afbd6}
+#oTrack{display:flex;gap:5px;margin:12px 0}
+#oTrack i{height:4px;background:#353654;flex:1;border-radius:6px}
+#oTrack .on{background:#70f6ca}
+.oTarget{display:flex;justify-content:center;align-items:center;gap:14px;height:98px;background:radial-gradient(ellipse at center,#724ac44a,transparent 65%)}
+.oTarget b{color:#fff;font:900 60px system-ui;letter-spacing:-.07em}
+#oLock{color:#d3beff;font:bold 12px monospace}
+#oTiles,#oOps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1vw,14px)}
+#orbit #oTiles button,#gamePage #tiles button:not(.spent){background:#fbf8ef;color:#171c35;border:0;border-bottom:6px solid #b6bcd1;position:relative;padding:0;aspect-ratio:1.09;overflow:hidden;border-radius:15px}
+#orbit #oTiles small{position:absolute;top:6px;left:9px;color:#797c99}
+#oTiles strong{letter-spacing:-.055em}
+#orbit #oTiles button[aria-pressed=true],#gamePage #tiles button.selected{background:#76ffcf;color:#102635;border-bottom-color:#359e87}
+#oOps{margin:16px 0}
+#orbit #oOps button,#gamePage #operators button{background:#373554;color:#e1ddff;font:bold 26px system-ui;padding:6px;border-radius:13px}
+#orbit #oOps button[aria-pressed=true],#gamePage #operators button[aria-pressed=true]{background:#aa9cff;color:#0c1020}
+#oMsg{text-align:center;color:#e7dcff;font-weight:600;font-size:14px}
+#oLog{font:12px/1.5 monospace;color:#8ae8d3;min-height:30px;text-align:center;margin-top:6px}
+.oBar{justify-content:center}
+#orbit #oNext{background:#72f9d3;color:#11172b}
+#homePage .hero-demo,#homePage .hero h1,#homePage .hero p{display:none}
+#homePage .hero{display:block;padding:0;background:none;border:0;min-height:0}
+#homePage .hero-actions{display:flex;flex-wrap:wrap;margin:0}
+#gamePage .board,.mode-card,.side-card{background:#181b32!important;color:#fff!important;border-color:#3b3e61!important}
+#gamePage #tiles{gap:14px}
+#orbitTools{margin:10px 0;font-size:13px}
+@media(max-width:800px){#orbit{grid-template-columns:1fr;gap:12px;padding:12px}.oLead>small,#orbit .oLead>p,#orbit .oModes small,.oModes b{display:none}#orbit h1{font-size:38px;margin:0}.oModes{display:flex;margin:10px 0}.oModes button{flex:1;justify-content:center}#orbit .oModes button,#orbit .oBar button{padding:8px;font-size:12px}#orbit #oTiles small{font-size:8px;top:2px;left:4px}.oTarget{height:72px}.oTarget b{font-size:48px}#orbit .oUser button{padding:5px 10px}.oDeck{padding:10px}#orbit #oTiles button{aspect-ratio:.84}}
+
+#orbit .oModes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#orbit .oModes button{padding:12px 9px;gap:6px;font-size:14px}
+#orbit .oModes b{display:none}
+#orbit .oUser{gap:4px}
+#orbit .oUser button{padding:8px;font-size:12px}
+@media(max-width:800px){#orbit .oModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#orbit .oModes button{font-size:12px;padding:9px 2px}}
+
+#training24{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #40536b;padding-top:9px;color:#b3bdda;font-size:13px}#training24 button{background:#c8f9ad;color:#19261c}

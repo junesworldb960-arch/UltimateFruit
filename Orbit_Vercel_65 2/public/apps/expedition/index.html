@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="theme-color" content="#0b101a"><title>Orbit Expedition Lab</title>
+ <link rel="icon" href="../../favicon.svg"><link rel="stylesheet" href="style.css">
+ <script src="../../account.js"></script><script defer src="engine.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="../../index.html"><span class="orbit-logo"></span><b>Orbit<span>+</span></b></a><span class="head-divider"></span><a class="home-link" href="../../index.html">Library</a><a class="home-link" href="../../missions.html">Missions</a><div class="top-space"></div><button id="profile" class="secondary">Account</button></header>
+<main class="shell">
+ <nav class="rail" aria-label="Expedition navigation">
+  <button data-view="launch" class="active">⌘  Launchpad</button><button data-view="play">▶  Current run</button><button data-view="records">▤  Records</button><button data-view="saved">☆  Saved codes</button><button data-view="settings">⚙  Settings</button>
+ </nav>
+ <div class="workspace">
+  <section id="launch" class="view">
+   <div class="intro"><div><p class="eyebrow">EXPEDITION LAB</p><h1>One seed.<br><span>Endless discovery.</span></h1><p class="lead">Eight original puzzle engines. Build a run, share its code, and challenge yourself or a friend on the same boards.</p><div class="action-row wrap"><button class="primary" id="startRandom">Start expedition <span>→</span></button><button class="secondary" id="dailyStart">Today's expedition</button><button class="secondary" id="resumeRun" hidden>Resume current run</button></div></div><div class="planet" aria-hidden="true"><div class="ring ring-one"></div><div class="ring ring-two"></div><div class="planet-core"><div></div></div><i class="satellite"></i></div></div>
+   <div class="metrics" id="overview"><div><strong id="totalSolved">0</strong><span>Challenges solved</span></div><div><strong id="bestRun">0</strong><span>Top run score</span></div><div><strong>300T</strong><span>Addressable seed codes</span></div></div>
+   <div class="section-heading"><h2>Build your run</h2><span>Procedural puzzles</span></div>
+   <div class="setup panel"><div class="setup-fields"><label>Run format<select id="rule"><option value="classic">Classic · 8 rounds</option><option value="practice">Practice · 1 round</option><option value="sprint">Sprint · 120 seconds</option><option value="survival">Survival · 3 lives</option></select></label><label>Difficulty<select id="tier"><option value="1">Rookie</option><option value="2" selected>Expert</option><option value="3">Master</option></select></label><label>Seed (optional)<input id="seed" type="text" inputmode="numeric" placeholder="Random" maxlength="15"></label><button class="primary" id="startCustom">Launch run</button></div><fieldset><legend>Choose challenge type</legend><div class="mode-grid" id="modeGrid"></div></fieldset>
+    <div class="join"><label for="joinCode">Join with a challenge code</label><div class="action-row"><input id="joinCode" placeholder="OX1-..." maxlength="75" autocomplete="off" spellcheck="false"><button id="joinBtn" class="secondary">Load code</button></div><p id="launchMessage" role="status"></p></div>
+   </div>
+   <div class="section-heading"><h2>Recent runs</h2><button id="allRecords" class="text-btn">All records →</button></div><div id="recent" class="panel compact"></div>
+  </section>
+  <section id="play" class="view" hidden>
+   <div class="section-heading"><div><p class="eyebrow" id="runLabel">CURRENT EXPEDITION</p><h1 id="runTitle">Challenge</h1></div><button class="secondary" id="newRun">New run</button></div>
+   <div id="emptyRun" class="panel compact" hidden><h2>No active expedition</h2><p>Start a run or load a shared code from the launchpad.</p><button class="primary" id="goLaunch">Build a run</button></div>
+   <div id="runArea">
+    <div class="run-stats"><div><span>Round</span><strong id="roundCount">1 / 8</strong></div><div><span>Score</span><strong id="runScore">0</strong></div><div><span id="clockLabel">Elapsed</span><strong id="clock">0:00</strong></div><div><span id="lifeLabel">Solved</span><strong id="lives">0</strong></div></div>
+    <div class="progress-track"><i id="runProgress"></i></div>
+    <div class="game-layout"><section class="panel game"><div class="game-top"><div><p id="challengeTag" class="eyebrow"></p><h2 id="challengeName"></h2></div><span id="challengeTier" class="chip"></span></div><p id="instructions"></p>
+     <div id="puzzle"></div>
+     <form id="answerForm" hidden><label for="answer">Your answer</label><div class="action-row"><input id="answer" autocomplete="off" spellcheck="false" maxlength="100"><button class="primary" type="submit">Check answer</button></div></form>
+     <div id="message" role="status" aria-live="polite"></div>
+     <div id="hintBox" class="hint" hidden></div>
+     <div id="gameActions" class="action-row wrap"><button id="hint" class="secondary">Hint</button><button id="resetBoard" class="secondary" hidden>Reset board</button><button id="skip" class="secondary">Reveal &amp; skip</button><button id="next" class="primary" hidden>Next round →</button></div>
+    </section><aside class="panel side"><h3>Run tools</h3><p class="dim">Share the same code to play the identical expedition in another browser.</p><code id="shareCode"></code><div class="action-row wrap"><button class="secondary" id="copyCode">Copy code</button><button class="secondary" id="copyLink">Copy link</button><button class="secondary" id="saveCode">Save code</button></div><div class="side-rule"></div><h3>Round status</h3><div id="rounds" class="round-markers"></div><p class="dim" id="runRules"></p><button id="endRun" class="danger">End run</button></aside></div>
+    <div id="finish" class="panel finish" hidden><p class="eyebrow">EXPEDITION COMPLETE</p><h2 id="finishTitle"></h2><div class="metrics" id="finishMetrics"></div><p id="finishNote"></p><div class="action-row wrap"><button id="replay" class="primary">Replay exact code</button><button id="another" class="secondary">New seed</button><button id="seeRecords" class="secondary">View records</button></div></div>
+   </div>
+  </section>
+  <section id="records" class="view" hidden><div class="section-heading"><div><p class="eyebrow">PROGRESS</p><h1>Expedition records</h1></div><button class="secondary" id="exportRecords">Export JSON</button></div><div class="metrics" id="recordMetrics"></div><div class="section-heading"><h2>Best by challenge</h2></div><div id="modeStats" class="card-grid"></div><div class="section-heading"><h2>Achievements</h2></div><div id="achievements" class="card-grid"></div><div class="section-heading"><h2>Run history</h2></div><div class="panel compact" id="history"></div><p id="cloudState" class="dim"></p><button id="sync" class="secondary">Check cloud personal bests</button></section>
+  <section id="saved" class="view" hidden><div class="section-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h1>Saved challenge codes</h1></div></div><div class="panel compact" id="savedList"></div></section>
+  <section id="settings" class="view" hidden><div class="section-heading"><h1>Expedition settings</h1></div><div class="panel settings"><label>Color accent<select id="accent"><option value="mint">Aurora mint</option><option value="blue">Glacier blue</option><option value="gold">Solar gold</option></select></label><label><input id="sound" type="checkbox"> Play subtle original sound effects</label><label><input id="motion" type="checkbox"> Reduce motion</label><label><input id="confirmSkip" type="checkbox"> Ask before revealing a solution</label><p class="dim">Records, settings and saved codes stay with the selected Orbit profile on this device. Signed-in cloud accounts can also save best run scores.</p><button class="danger" id="clearData">Reset Expedition records</button><p id="settingMessage" role="status"></p></div></section>
+ </div>
+</main>
+<footer>Orbit Expedition · v1 · 300 trillion seed addresses, generated on demand; some generated boards can coincide.</footer>
+</body></html>

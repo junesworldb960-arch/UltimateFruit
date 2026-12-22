@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../../account.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Orbit 15-in-1 Science, Space &amp; Physics Lab</title>
+<style>
+  :root{--bg:#09111f;--panel:#111d33;--panel2:#192947;--border:rgba(130,180,240,.25);--accent:#62d4ff;--accent2:#76efc4;--gold:#facc15;--text:#f8fafc;--muted:#9cb4d6}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at top,#14284a,#09111f 68%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif;min-height:100vh}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;background:rgba(9,17,31,.94);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+  .btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:7px 11px;border-radius:9px;font:650 12.5px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#081e2c}
+  main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:15px;box-shadow:0 14px 36px rgba(0,0,0,.32);display:grid;gap:9px;align-content:start}
+  .card h3{margin:0;font-size:15px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .card h3 span{font-size:11px;color:var(--accent);background:rgba(98,212,255,.12);padding:2px 7px;border-radius:999px}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  input[type=text],input[type=number],select{flex:1;min-width:70px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:#0a1324;color:#fff;font:13.5px system-ui,sans-serif}
+  .out{min-height:20px;color:var(--accent2);font:700 13px ui-monospace,monospace;word-break:break-word}
+  .muted{font-size:12px;color:var(--muted)}
+</style>
+<script src="../../orbit-quality.js" defer></script></head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <a class="btn" href="../../index.html">← Nexus</a>
+    <strong style="font-size:16px;color:var(--accent)">🚀 Orbit 15-in-1 Science &amp; Space Lab</strong>
+  </div>
+  <span class="muted">Physics · Astronomy · Chemistry · Math Simulators</span>
+</header>
+<main>
+  <!-- 15. Live Solar System Canvas -->
+  <section class="card">
+    <h3>15. Live Solar System Simulator <span>Canvas</span></h3>
+    <canvas id="orbCanvas" width="900" height="210" style="width:100%;border-radius:12px;background:#050a14;border:1px solid var(--border)"></canvas>
+    <div class="row"><label class="muted">Speed <input id="orbSpeed" type="range" min="0" max="5" step="0.2" value="1.2" style="accent-color:var(--accent)"></label></div>
+  </section>
+
+  <div class="grid">
+    <!-- 1. Gravity Drop -->
+    <section class="card">
+      <h3>1. Gravity Drop Simulator <span>Physics</span></h3>
+      <div class="row"><select id="gdWorld"><option value="9.81">Earth (9.81 m/s²)</option><option value="1.62">Moon (1.62 m/s²)</option><option value="3.71">Mars (3.71 m/s²)</option><option value="24.79">Jupiter (24.79 m/s²)</option></select><input type="number" id="gdH" value="20" placeholder="Height (m)"></div>
+      <div class="out" id="gdOut"></div>
+    </section>
+
+    <!-- 2. Planet Weight -->
+    <section class="card">
+      <h3>2. Planetary Weight Calculator <span>Space</span></h3>
+      <div class="row"><input type="number" id="pwKg" value="60" placeholder="Weight (kg)"></div>
+      <div class="out" id="pwOut" style="font-size:12px;line-height:1.6"></div>
+    </section>
+
+    <!-- 3. Ohm's Law -->
+    <section class="card">
+      <h3>3. Ohm's Law &amp; Power <span>V = IR</span></h3>
+      <div class="row"><input type="number" id="olV" value="12" placeholder="Volts (V)"><input type="number" id="olR" value="4" placeholder="Ohms (Ω)"></div>
+      <div class="out" id="olOut"></div>
+    </section>
+
+    <!-- 4. Temp Triple Sync -->
+    <section class="card">
+      <h3>4. Temperature Triple Sync <span>°C °F K</span></h3>
+      <div class="row"><input type="number" id="tpC" value="20" placeholder="°C"><input type="number" id="tpF" value="68" placeholder="°F"><input type="number" id="tpK" value="293.15" placeholder="K"></div>
+    </section>
+
+    <!-- 5. Space Travel Time -->
+    <section class="card">
+      <h3>5. Space Travel Estimator <span>Speed</span></h3>
+      <div class="row"><input type="number" id="spKph" value="40000" placeholder="km/h"></div>
+      <div class="out" id="spOut" style="font-size:12px;line-height:1.6"></div>
+    </section>
+
+    <!-- 6. Pythagorean -->
+    <section class="card">
+      <h3>6. Pythagorean &amp; Area <span>a²+b²=c²</span></h3>
+      <div class="row"><input type="number" id="pyA" value="3" placeholder="a"><input type="number" id="pyB" value="4" placeholder="b"></div>
+      <div class="out" id="pyOut"></div>
+    </section>
+
+    <!-- 7. Quadratic Solver -->
+    <section class="card">
+      <h3>7. Quadratic Root Solver <span>ax²+bx+c</span></h3>
+      <div class="row"><input type="number" id="qa" value="1"><input type="number" id="qb" value="-5"><input type="number" id="qc" value="6"></div>
+      <div class="out" id="qOut"></div>
+    </section>
+
+    <!-- 8. Periodic Table Search -->
+    <section class="card">
+      <h3>8. Periodic Table Lookup <span>Chem</span></h3>
+      <input type="text" id="ptIn" placeholder="Symbol, name, or # (e.g. Au, Oxygen, 6)">
+      <div class="out" id="ptOut">Type an element!</div>
+    </section>
+
+    <!-- 9. Audio Tone Generator -->
+    <section class="card">
+      <h3>9. Frequency Tone Synth <span>Hz</span></h3>
+      <div class="row"><input type="range" id="hzRng" min="110" max="1760" value="440" style="accent-color:var(--accent)"><button class="btn primary" id="hzBtn">Play Tone</button></div>
+      <div class="out" id="hzOut">440 Hz (A4)</div>
+    </section>
+
+    <!-- 10. Projectile Motion -->
+    <section class="card">
+      <h3>10. Projectile Range Calc <span>Launch</span></h3>
+      <div class="row"><input type="number" id="prV" value="25" placeholder="m/s"><input type="number" id="prAng" value="45" placeholder="Angle °"></div>
+      <div class="out" id="prOut"></div>
+    </section>
+
+    <!-- 11. Prime Checker -->
+    <section class="card">
+      <h3>11. Prime &amp; Factor Lab <span>Math</span></h3>
+      <input type="number" id="pmIn" value="97" placeholder="Integer">
+      <div class="out" id="pmOut"></div>
+    </section>
+
+    <!-- 12. Base Converter -->
+    <section class="card">
+      <h3>12. Number Base Converter <span>BIN/HEX</span></h3>
+      <input type="number" id="bsIn" value="255" placeholder="Decimal">
+      <div class="out" id="bsOut" style="font-size:12px"></div>
+    </section>
+
+    <!-- 13. Stats Analyzer -->
+    <section class="card">
+      <h3>13. Quick Stats Analyzer <span>Data</span></h3>
+      <input type="text" id="stIn" value="4, 8, 15, 16, 23, 42" placeholder="Comma-separated numbers">
+      <div class="out" id="stOut" style="font-size:12px"></div>
+    </section>
+
+    <!-- 14. Pendulum Period -->
+    <section class="card">
+      <h3>14. Pendulum Period Calc <span>T = 2π√(L/g)</span></h3>
+      <input type="number" id="pdL" value="1" step="0.1" placeholder="Length (m)">
+      <div class="out" id="pdOut"></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const g = id => document.getElementById(id);
+
+  // 1. Gravity Drop
+  const uGd = () => { const gr = Number(g('gdWorld').value), h = Math.max(0, Number(g('gdH').value)||0); const t = Math.sqrt(2*h/gr), v = gr*t; g('gdOut').textContent = `Fall time: ${t.toFixed(2)}s · Impact: ${v.toFixed(1)} m/s`; };
+  g('gdWorld').onchange = uGd; g('gdH').oninput = uGd; uGd();
+
+  // 2. Planet Weight
+  const uPw = () => { const w = Number(g('pwKg').value)||0; g('pwOut').textContent = `Moon: ${(w*0.165).toFixed(1)} kg · Mars: ${(w*0.378).toFixed(1)} kg · Jupiter: ${(w*2.528).toFixed(1)} kg · Venus: ${(w*0.907).toFixed(1)} kg`; };
+  g('pwKg').oninput = uPw; uPw();
+
+  // 3. Ohm's Law
+  const uOl = () => { const v = Number(g('olV').value)||0, r = Math.max(0.0001, Number(g('olR').value)||1); const i = v/r; g('olOut').textContent = `Current: ${i.toFixed(2)} A · Power: ${(v*i).toFixed(2)} W`; };
+  g('olV').oninput = uOl; g('olR').oninput = uOl; uOl();
+
+  // 4. Temp Sync
+  g('tpC').oninput = () => { const c = Number(g('tpC').value)||0; g('tpF').value = (c*9/5+32).toFixed(1); g('tpK').value = (c+273.15).toFixed(2); };
+  g('tpF').oninput = () => { const f = Number(g('tpF').value)||0, c = (f-32)*5/9; g('tpC').value = c.toFixed(1); g('tpK').value = (c+273.15).toFixed(2); };
+  g('tpK').oninput = () => { const k = Number(g('tpK').value)||0, c = k-273.15; g('tpC').value = c.toFixed(1); g('tpF').value = (c*9/5+32).toFixed(1); };
+
+  // 5. Space Travel
+  const uSp = () => { const s = Math.max(1, Number(g('spKph').value)||1); g('spOut').textContent = `Moon: ${(384400/s/24).toFixed(1)}d · Mars: ${(225e6/s/24).toFixed(0)}d · Sun: ${(149.6e6/s/24).toFixed(0)}d`; };
+  g('spKph').oninput = uSp; uSp();
+
+  // 6. Pythagorean
+  const uPy = () => { const a = Number(g('pyA').value)||0, b = Number(g('pyB').value)||0; g('pyOut').textContent = `c = ${Math.hypot(a,b).toFixed(3)} · Area = ${((a*b)/2).toFixed(2)}`; };
+  g('pyA').oninput = uPy; g('pyB').oninput = uPy; uPy();
+
+  // 7. Quadratic
+  const uQ = () => {
+    const a = Number(g('qa').value)||1, b = Number(g('qb').value)||0, c = Number(g('qc').value)||0, d = b*b - 4*a*c;
+    if (d >= 0) g('qOut').textContent = `x₁ = ${((-b+Math.sqrt(d))/(2*a)).toFixed(3)}, x₂ = ${((-b-Math.sqrt(d))/(2*a)).toFixed(3)}`;
+    else g('qOut').textContent = `${(-b/(2*a)).toFixed(2)} ± ${(Math.sqrt(-d)/(2*a)).toFixed(2)}i`;
+  };
+  ['qa','qb','qc'].forEach(id => g(id).oninput = uQ); uQ();
+
+  // 8. Periodic Table
+  const EL = [[1,'H','Hydrogen',1.008],[2,'He','Helium',4.003],[3,'Li','Lithium',6.94],[6,'C','Carbon',12.011],[7,'N','Nitrogen',14.007],[8,'O','Oxygen',15.999],[10,'Ne','Neon',20.18],[11,'Na','Sodium',22.99],[12,'Mg','Magnesium',24.305],[13,'Al','Aluminum',26.982],[14,'Si','Silicon',28.085],[16,'S','Sulfur',32.06],[17,'Cl','Chlorine',35.45],[19,'K','Potassium',39.098],[20,'Ca','Calcium',40.078],[26,'Fe','Iron',55.845],[29,'Cu','Copper',63.546],[47,'Ag','Silver',107.87],[79,'Au','Gold',196.97],[82,'Pb','Lead',207.2],[92,'U','Uranium',238.03]];
+  g('ptIn').oninput = () => {
+    const q = g('ptIn').value.trim().toLowerCase();
+    const hit = EL.find(e => String(e[0])===q || e[1].toLowerCase()===q || e[2].toLowerCase().includes(q));
+    g('ptOut').textContent = hit ? `#${hit[0]} ${hit[1]} — ${hit[2]} (${hit[3]} u)` : 'Not in quick list.';
+  };
+
+  // 9. Tone Synth
+  let ac = null;
+  g('hzRng').oninput = () => { g('hzOut').textContent = `${g('hzRng').value} Hz`; };
+  g('hzBtn').onclick = () => {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), gn = ac.createGain();
+      o.frequency.value = Number(g('hzRng').value); gn.gain.setValueAtTime(0.16, ac.currentTime); gn.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+0.5);
+      o.connect(gn); gn.connect(ac.destination); o.start(); o.stop(ac.currentTime+0.52);
+    } catch {}
+  };
+
+  // 10. Projectile
+  const uPr = () => {
+    const v = Number(g('prV').value)||0, a = (Number(g('prAng').value)||0)*Math.PI/180, gr = 9.81;
+    const t = 2*v*Math.sin(a)/gr, r = v*v*Math.sin(2*a)/gr, h = (v*Math.sin(a))**2/(2*gr);
+    g('prOut').textContent = `Range: ${r.toFixed(1)}m · Max H: ${h.toFixed(1)}m · Time: ${t.toFixed(2)}s`;
+  };
+  g('prV').oninput = uPr; g('prAng').oninput = uPr; uPr();
+
+  // 11. Prime Checker
+  const uPm = () => {
+    const n = Math.floor(Math.abs(Number(g('pmIn').value)||0));
+    if (n < 2) { g('pmOut').textContent = `${n} is not prime.`; return; }
+    let f = []; for (let d = 2; d*d <= n; d++) { if (n % d === 0) { f.push(d); if (d !== n/d) f.push(n/d); } }
+    g('pmOut').textContent = f.length === 0 ? `${n} IS prime!` : `Composite · factors: ${f.sort((a,b)=>a-b).slice(0,8).join(', ')}`;
+  };
+  g('pmIn').oninput = uPm; uPm();
+
+  // 12. Base Converter
+  const uBs = () => { const n = Math.floor(Number(g('bsIn').value)||0); g('bsOut').textContent = `BIN: ${n.toString(2)} · OCT: ${n.toString(8)} · HEX: 0x${n.toString(16).toUpperCase()}`; };
+  g('bsIn').oninput = uBs; uBs();
+
+  // 13. Stats Analyzer
+  const uSt = () => {
+    const arr = g('stIn').value.split(',').map(x => parseFloat(x)).filter(x => !isNaN(x)).sort((a,b)=>a-b);
+    if (!arr.length) { g('stOut').textContent = 'Enter numbers.'; return; }
+    const sum = arr.reduce((a,b)=>a+b,0), mean = sum/arr.length;
+    const med = arr.length%2 ? arr[arr.length>>1] : (arr[arr.length/2-1]+arr[arr.length/2])/2;
+    g('stOut').textContent = `Mean: ${mean.toFixed(2)} · Med: ${med} · Min: ${arr[0]} · Max: ${arr[arr.length-1]} · Sum: ${sum.toFixed(2)}`;
+  };
+  g('stIn').oninput = uSt; uSt();
+
+  // 14. Pendulum
+  const uPd = () => { const L = Math.max(0.01, Number(g('pdL').value)||1); g('pdOut').textContent = `Period T = ${(2*Math.PI*Math.sqrt(L/9.81)).toFixed(3)} s`; };
+  g('pdL').oninput = uPd; uPd();
+
+  // 15. Live Solar System Canvas
+  const oc = g('orbCanvas'), ox = oc.getContext('2d');
+  const PL = [[34,4,'#cbd5e1',1.6],[56,6,'#fde68a',1.2],[82,7,'#38bdf8',1],[112,5.5,'#f87171',0.8],[156,12,'#fbbf24',0.5],[204,10,'#e2e8f0',0.38],[248,8,'#67e8f9',0.26],[286,8,'#60a5fa',0.19]];
+  let ang = 0;
+  function orbLoop() {
+    ox.clearRect(0,0,900,210);
+    const cx = 450, cy = 105;
+    ox.fillStyle = '#facc15'; ox.beginPath(); ox.arc(cx,cy,18,0,Math.PI*2); ox.fill();
+    PL.forEach(([r,sz,col,sp],i) => {
+      ox.strokeStyle = 'rgba(255,255,255,.1)'; ox.beginPath(); ox.ellipse(cx,cy,r*1.3,r*0.32,0,0,Math.PI*2); ox.stroke();
+      const a = ang*sp + i*1.1, px = cx + Math.cos(a)*r*1.3, py = cy + Math.sin(a)*r*0.32;
+      ox.fillStyle = col; ox.beginPath(); ox.arc(px,py,sz,0,Math.PI*2); ox.fill();
+    });
+    ang += 0.018 * Number(g('orbSpeed').value);
+    requestAnimationFrame(orbLoop);
+  }
+  orbLoop();
+
+  // Per-profile state persistence via OrbitStorage
+  try {
+    const LAB2_KEY = 'orbit.lab2.v1';
+    const saved = JSON.parse(window.OrbitStorage?.getItem(LAB2_KEY) || '{}');
+    document.querySelectorAll('input[id], select[id]').forEach(el => {
+      if (saved[el.id] !== undefined) {
+        el.value = saved[el.id];
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    const persistLab2 = () => {
+      try {
+        const out = {};
+        document.querySelectorAll('input[id], select[id]').forEach(el => { out[el.id] = el.value; });
+        window.OrbitStorage?.setItem(LAB2_KEY, JSON.stringify(out));
+      } catch {}
+    };
+    document.addEventListener('input', persistLab2);
+    document.addEventListener('change', persistLab2);
+    if (!saved.xpGiven) {
+      saved.xpGiven = 1;
+      window.OrbitStorage?.setItem(LAB2_KEY, JSON.stringify({ ...saved, xpGiven: 1 }));
+      window.NexusAccount?.awardXP?.(10, 'Science & Space Lab visit');
+    }
+  } catch {}
+
+})();
+</script>
+</body>
+</html>

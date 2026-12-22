@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../../account.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Orbit 15-in-1 Classic &amp; Brain Games Pack</title>
+<style>
+  :root{--bg:#0b1220;--panel:#131f35;--panel2:#1b2c4a;--border:rgba(130,170,220,.26);--accent:#76efc4;--gold:#facc15;--red:#ef4444;--blue:#60a5fa;--text:#f8fafc;--muted:#9eb6d4}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at top,#1a2f52,#0b1220 65%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif;min-height:100vh}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;background:rgba(11,18,32,.94);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+  .btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:7px 11px;border-radius:9px;font:650 12.5px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#0f222a}
+  main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:16px}
+  .stats-bar{display:flex;flex-wrap:wrap;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 15px;justify-content:space-between;align-items:center}
+  .chip{background:#0c1526;border:1px solid var(--border);padding:4px 10px;border-radius:999px;font:650 12px ui-monospace,monospace;color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:15px;box-shadow:0 14px 36px rgba(0,0,0,.32);display:grid;gap:9px;align-content:start}
+  .card h3{margin:0;font-size:15px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .card h3 span{font-size:11px;color:var(--gold);background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  input[type=text],input[type=number],select{flex:1;min-width:70px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:#0c1526;color:#fff;font:13.5px system-ui,sans-serif}
+  .ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:210px}
+  .ttt button{height:60px;font-size:1.5rem;font-weight:800;border-radius:10px;border:1px solid var(--border);background:#0c1526;color:#fff;cursor:pointer}
+  .simon{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:190px}
+  .simon button{height:62px;border-radius:12px;border:none;cursor:pointer;opacity:.7;transition:opacity .12s,transform .1s}
+  .simon button.lit{opacity:1;transform:scale(.96);box-shadow:0 0 18px #fff}
+  .out{min-height:20px;color:var(--accent);font:700 13px ui-monospace,monospace}
+  .muted{font-size:12px;color:var(--muted)}
+  .die{width:42px;height:42px;border-radius:9px;border:1px solid var(--border);background:#0c1526;color:#fff;font:800 1.15rem ui-monospace,monospace;cursor:pointer}
+  .die.held{border-color:var(--gold);background:#2e2a0c;color:var(--gold)}
+</style>
+<script src="../../orbit-quality.js" defer></script></head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <a class="btn" href="../../index.html">← Nexus</a>
+    <strong style="font-size:16px;color:var(--accent)">🕹️ Orbit 15-in-1 Classic &amp; Brain Pack</strong>
+  </div>
+  <span class="muted">15 Classic Games, Brain Tests &amp; Mini-Tools</span>
+</header>
+<main>
+  <div class="stats-bar">
+    <strong style="font-size:13.5px;color:#fff">🏆 Unified Pack Scoreboard (#15)</strong>
+    <div class="row">
+      <span class="chip" id="sbTtt">TTT Wins: 0</span>
+      <span class="chip" id="sbSnake">Snake Best: 0</span>
+      <span class="chip" id="sbMath">Math Best: 0</span>
+      <span class="chip" id="sbSimon">Simon Best: 0</span>
+      <span class="chip" id="sbWpm">WPM Best: 0</span>
+    </div>
+  </div>
+  <div class="grid">
+    <!-- 1. Tic-Tac-Toe -->
+    <section class="card">
+      <h3>1. Tic-Tac-Toe vs AI <span id="tttStatus">Your turn (X)</span></h3>
+      <div class="ttt" id="tttGrid"></div>
+      <div class="row"><button class="btn primary" id="tttReset">New Game</button></div>
+    </section>
+
+    <!-- 2. Mini Snake -->
+    <section class="card">
+      <h3>2. Mini Snake <span id="snMeta">Score: 0</span></h3>
+      <canvas id="snCanvas" width="240" height="180" style="width:100%;max-width:260px;border-radius:10px;background:#070c16;border:1px solid var(--border)"></canvas>
+      <div class="row">
+        <button class="btn primary" id="snStart">Play</button>
+        <button class="btn" data-dir="0,-1">↑</button><button class="btn" data-dir="0,1">↓</button>
+        <button class="btn" data-dir="-1,0">←</button><button class="btn" data-dir="1,0">→</button>
+      </div>
+    </section>
+
+    <!-- 3. Rock Paper Scissors -->
+    <section class="card">
+      <h3>3. Rock Paper Scissors <span id="rpsRec">0W / 0L / 0T</span></h3>
+      <div class="row">
+        <button class="btn" data-rps="Rock">🪨 Rock</button>
+        <button class="btn" data-rps="Paper">📄 Paper</button>
+        <button class="btn" data-rps="Scissors">✂️ Scissors</button>
+      </div>
+      <div class="out" id="rpsOut">Pick your move!</div>
+    </section>
+
+    <!-- 4. Stroop Color Reflex -->
+    <section class="card">
+      <h3>4. Stroop Color Test <span id="stScore">Score: 0</span></h3>
+      <div id="stWord" style="font:800 1.8rem system-ui;text-align:center;padding:8px 0">—</div>
+      <div class="row" id="stBtns" style="justify-content:center"></div>
+      <span class="muted" style="text-align:center">Click the INK color, not the word!</span>
+    </section>
+
+    <!-- 5. Mental Math Sprint -->
+    <section class="card">
+      <h3>5. Mental Math Sprint <span id="mmTime">30s</span></h3>
+      <div id="mmQ" style="font:800 1.45rem ui-monospace,monospace;color:var(--gold)">Press Start</div>
+      <div class="row"><input type="number" id="mmIn" placeholder="Answer"><button class="btn primary" id="mmGo">Start</button></div>
+      <div class="out" id="mmOut">Score: 0</div>
+    </section>
+
+    <!-- 6. Speed Typing Test -->
+    <section class="card">
+      <h3>6. Speed Typing Test <span id="tpWpm">0 WPM</span></h3>
+      <div id="tpText" class="muted" style="color:#dbe7f5;font-size:13px"></div>
+      <input type="text" id="tpIn" placeholder="Start typing above sentence…">
+      <div class="row"><button class="btn" id="tpNew">New Sentence</button><span class="out" id="tpMsg"></span></div>
+    </section>
+
+    <!-- 7. Yahtzee-Lite Dice -->
+    <section class="card">
+      <h3>7. Hold &amp; Roll Dice (5×d6) <span id="yzSum">Sum: 0</span></h3>
+      <div class="row" id="yzDice"></div>
+      <div class="row"><button class="btn primary" id="yzRoll">Roll Unheld</button><span class="muted">Click dice to lock/unlock!</span></div>
+    </section>
+
+    <!-- 8. Simon Says -->
+    <section class="card">
+      <h3>8. Simon Says Memory <span id="smLvl">Level 1</span></h3>
+      <div class="simon" id="smGrid"></div>
+      <div class="row"><button class="btn primary" id="smStart">Start</button><span class="muted" id="smMsg">Repeat the colors!</span></div>
+    </section>
+
+    <!-- 9. High-Low Cards -->
+    <section class="card">
+      <h3>9. High-Low Card Streak <span id="hlStreak">Streak: 0</span></h3>
+      <div id="hlCard" style="font:800 2rem ui-monospace,monospace;text-align:center;color:var(--gold)">7</div>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" id="hlHi">Higher ▲</button>
+        <button class="btn" id="hlLo">Lower ▼</button>
+      </div>
+      <div class="out" id="hlOut" style="text-align:center"></div>
+    </section>
+
+    <!-- 10. Magic 8-Ball -->
+    <section class="card">
+      <h3>10. Magic 8-Ball Oracle <span>Ask</span></h3>
+      <div class="row"><input type="text" id="m8In" placeholder="Ask a yes/no question…"><button class="btn primary" id="m8Btn">Shake</button></div>
+      <div class="out" id="m8Out">🎱 Concentrate and ask!</div>
+    </section>
+
+    <!-- 11. Word Scramble Mini -->
+    <section class="card">
+      <h3>11. Brain Anagram <span>Solve</span></h3>
+      <div id="anWord" style="font:800 1.4rem ui-monospace,monospace;letter-spacing:.16em;color:var(--accent)"></div>
+      <div class="row"><input type="text" id="anIn" placeholder="Unscramble…"><button class="btn primary" id="anBtn">Check</button><button class="btn" id="anNew">Next</button></div>
+      <div class="out" id="anOut"></div>
+    </section>
+
+    <!-- 12. Unit Converter -->
+    <section class="card">
+      <h3>12. Live Unit Converter <span>Tool</span></h3>
+      <div class="row">
+        <input type="number" id="ucVal" value="10">
+        <select id="ucMode">
+          <option value="km">km → mi</option>
+          <option value="mi">mi → km</option>
+          <option value="c">°C → °F</option>
+          <option value="f">°F → °C</option>
+          <option value="kg">kg → lb</option>
+          <option value="lb">lb → kg</option>
+        </select>
+      </div>
+      <div class="out" id="ucOut"></div>
+    </section>
+
+    <!-- 13. Quick Stopwatch -->
+    <section class="card">
+      <h3>13. Precision Stopwatch <span>Tool</span></h3>
+      <div id="swFace" style="font:800 1.8rem ui-monospace,monospace;color:#fff">00:00.0</div>
+      <div class="row"><button class="btn primary" id="swTog">Start</button><button class="btn" id="swReset">Reset</button></div>
+    </section>
+
+    <!-- 14. WCAG Contrast Checker -->
+    <section class="card">
+      <h3>14. Color Contrast Checker <span>Design</span></h3>
+      <div class="row"><input type="color" id="ccFg" value="#f8fafc"><input type="color" id="ccBg" value="#0b1220"></div>
+      <div id="ccSample" style="padding:8px 10px;border-radius:8px;text-align:center;font-weight:700">Sample Readable Text</div>
+      <div class="out" id="ccOut"></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const lg = (k, d) => { try { const v = window.OrbitStorage.getItem(k); return v === null ? d : Number(v); } catch { return d; } };
+  const ls = (k, v) => { try { window.OrbitStorage.setItem(k, String(v)); } catch {} };
+  const sb = { ttt: lg('op.g2.ttt',0), snake: lg('op.g2.snake',0), math: lg('op.g2.math',0), simon: lg('op.g2.simon',0), wpm: lg('op.g2.wpm',0) };
+  const syncSb = () => {
+    document.getElementById('sbTtt').textContent = `TTT Wins: ${sb.ttt}`;
+    document.getElementById('sbSnake').textContent = `Snake Best: ${sb.snake}`;
+    document.getElementById('sbMath').textContent = `Math Best: ${sb.math}`;
+    document.getElementById('sbSimon').textContent = `Simon Best: ${sb.simon}`;
+    document.getElementById('sbWpm').textContent = `WPM Best: ${sb.wpm}`;
+  };
+  syncSb();
+
+  // 1. Tic-Tac-Toe
+  let board = Array(9).fill(''), tttOver = false;
+  const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const checkWin = p => wins.some(w => w.every(i => board[i] === p));
+  const tttHost = document.getElementById('tttGrid'), tttStatus = document.getElementById('tttStatus');
+  function renderTtt() {
+    tttHost.replaceChildren();
+    board.forEach((v, i) => {
+      const b = document.createElement('button'); b.textContent = v;
+      b.onclick = () => {
+        if (tttOver || board[i]) return;
+        board[i] = 'X';
+        if (checkWin('X')) { tttOver = true; sb.ttt++; ls('op.g2.ttt', sb.ttt); syncSb(); tttStatus.textContent = 'You win! 🎉'; renderTtt(); return; }
+        if (!board.includes('')) { tttOver = true; tttStatus.textContent = 'Draw!'; renderTtt(); return; }
+        const empty = board.map((c,idx) => c ? -1 : idx).filter(x => x >= 0);
+        board[empty[Math.floor(Math.random()*empty.length)]] = 'O';
+        if (checkWin('O')) { tttOver = true; tttStatus.textContent = 'AI wins!'; }
+        else if (!board.includes('')) { tttOver = true; tttStatus.textContent = 'Draw!'; }
+        renderTtt();
+      };
+      tttHost.appendChild(b);
+    });
+  }
+  document.getElementById('tttReset').onclick = () => { board = Array(9).fill(''); tttOver = false; tttStatus.textContent = 'Your turn (X)'; renderTtt(); };
+  renderTtt();
+
+  // 2. Mini Snake
+  const sC = document.getElementById('snCanvas'), sX = sC.getContext('2d'), sz = 12, cols = 20, rows = 15;
+  let snake = [], dir = [1,0], food = [10,7], snInt = null, snScore = 0;
+  function drawSn() {
+    sX.clearRect(0,0,240,180);
+    sX.fillStyle = '#ef4444'; sX.fillRect(food[0]*sz, food[1]*sz, sz-1, sz-1);
+    sX.fillStyle = '#76efc4'; snake.forEach(p => sX.fillRect(p[0]*sz, p[1]*sz, sz-1, sz-1));
+  }
+  function snTick() {
+    const h = [(snake[0][0]+dir[0]+cols)%cols, (snake[0][1]+dir[1]+rows)%rows];
+    if (snake.some(p => p[0]===h[0] && p[1]===h[1])) { clearInterval(snInt); snInt = null; document.getElementById('snMeta').textContent = `Game Over (${snScore})`; return; }
+    snake.unshift(h);
+    if (h[0]===food[0] && h[1]===food[1]) {
+      snScore++; document.getElementById('snMeta').textContent = `Score: ${snScore}`;
+      if (snScore > sb.snake) { sb.snake = snScore; ls('op.g2.snake', snScore); syncSb(); }
+      food = [Math.floor(Math.random()*cols), Math.floor(Math.random()*rows)];
+    } else snake.pop();
+    drawSn();
+  }
+  document.getElementById('snStart').onclick = () => {
+    clearInterval(snInt); snake = [[5,7],[4,7],[3,7]]; dir = [1,0]; snScore = 0; document.getElementById('snMeta').textContent = 'Score: 0';
+    snInt = setInterval(snTick, 130); drawSn();
+  };
+  document.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { dir = b.dataset.dir.split(',').map(Number); });
+  window.addEventListener('keydown', e => {
+    if (!snInt) return;
+    if (e.key==='ArrowUp') dir=[0,-1]; else if (e.key==='ArrowDown') dir=[0,1]; else if (e.key==='ArrowLeft') dir=[-1,0]; else if (e.key==='ArrowRight') dir=[1,0];
+  });
+
+  // 3. RPS
+  let rw=0, rl=0, rt=0;
+  document.querySelectorAll('[data-rps]').forEach(b => b.onclick = () => {
+    const m = b.dataset.rps, opts = ['Rock','Paper','Scissors'], ai = opts[Math.floor(Math.random()*3)];
+    let res = 'Tie!'; if (m===ai) rt++; else if ((m==='Rock'&&ai==='Scissors')||(m==='Paper'&&ai==='Rock')||(m==='Scissors'&&ai==='Paper')) { rw++; res='You win!'; } else { rl++; res='AI wins!'; }
+    document.getElementById('rpsRec').textContent = `${rw}W / ${rl}L / ${rt}T`;
+    document.getElementById('rpsOut').textContent = `${m} vs ${ai} → ${res}`;
+  });
+
+  // 4. Stroop Color Test
+  const SCOLS = [['RED','#ef4444'],['GREEN','#22c55e'],['BLUE','#60a5fa'],['YELLOW','#facc15']];
+  let stScore = 0, stTarget = '';
+  const nextStroop = () => {
+    const w = SCOLS[Math.floor(Math.random()*4)], ink = SCOLS[Math.floor(Math.random()*4)];
+    stTarget = ink[0]; const el = document.getElementById('stWord'); el.textContent = w[0]; el.style.color = ink[1];
+  };
+  SCOLS.forEach(([name, hex]) => {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = name; b.style.color = hex;
+    b.onclick = () => { stScore = name === stTarget ? stScore + 1 : 0; document.getElementById('stScore').textContent = `Score: ${stScore}`; nextStroop(); };
+    document.getElementById('stBtns').appendChild(b);
+  });
+  nextStroop();
+
+  // 5. Mental Math Sprint
+  let mmAns = 0, mmScore = 0, mmLeft = 0, mmInt = null;
+  const newMm = () => { const a = 2+Math.floor(Math.random()*12), b = 2+Math.floor(Math.random()*12); mmAns = a+b; document.getElementById('mmQ').textContent = `${a} + ${b} = ?`; document.getElementById('mmIn').value = ''; };
+  document.getElementById('mmGo').onclick = () => {
+    clearInterval(mmInt); mmScore = 0; mmLeft = 30; document.getElementById('mmOut').textContent = 'Score: 0'; newMm(); document.getElementById('mmIn').focus();
+    mmInt = setInterval(() => {
+      mmLeft--; document.getElementById('mmTime').textContent = mmLeft + 's';
+      if (mmLeft <= 0) { clearInterval(mmInt); document.getElementById('mmQ').textContent = `Done! ${mmScore} solved`; if (mmScore > sb.math) { sb.math = mmScore; ls('op.g2.math', mmScore); syncSb(); } }
+    }, 1000);
+  };
+  document.getElementById('mmIn').oninput = () => { if (mmLeft > 0 && Number(document.getElementById('mmIn').value) === mmAns) { mmScore++; document.getElementById('mmOut').textContent = `Score: ${mmScore}`; newMm(); } };
+
+  // 6. Typing Test
+  const T_SENTS = ['Orbit Plus keeps every game right in your browser.','Fast fingers beat slow clocks every single day.','Build cool pixel art and beats inside Orbit Studio.'];
+  let tpStart = 0, tpTarget = '';
+  const newTp = () => { tpTarget = T_SENTS[Math.floor(Math.random()*T_SENTS.length)]; tpStart = 0; document.getElementById('tpText').textContent = tpTarget; document.getElementById('tpIn').value = ''; document.getElementById('tpMsg').textContent = ''; };
+  document.getElementById('tpNew').onclick = newTp; newTp();
+  document.getElementById('tpIn').oninput = e => {
+    if (!tpStart) tpStart = performance.now();
+    if (e.target.value === tpTarget) {
+      const mins = Math.max(0.01, (performance.now()-tpStart)/60000);
+      const wpm = Math.round(tpTarget.split(' ').length / mins);
+      document.getElementById('tpWpm').textContent = `${wpm} WPM`; document.getElementById('tpMsg').textContent = 'Complete!';
+      if (wpm > sb.wpm) { sb.wpm = wpm; ls('op.g2.wpm', wpm); syncSb(); }
+    }
+  };
+
+  // 7. Yahtzee-Lite Dice
+  let dice = [1,1,1,1,1], held = [false,false,false,false,false];
+  const yzHost = document.getElementById('yzDice');
+  const drawYz = () => {
+    yzHost.replaceChildren();
+    dice.forEach((v, i) => {
+      const b = document.createElement('button'); b.className = 'die' + (held[i]?' held':''); b.textContent = v;
+      b.onclick = () => { held[i] = !held[i]; drawYz(); }; yzHost.appendChild(b);
+    });
+    document.getElementById('yzSum').textContent = `Sum: ${dice.reduce((a,b)=>a+b,0)}`;
+  };
+  document.getElementById('yzRoll').onclick = () => { dice = dice.map((v,i) => held[i] ? v : 1+Math.floor(Math.random()*6)); drawYz(); };
+  drawYz();
+
+  // 8. Simon Says
+  const SM_COLS = ['#ef4444','#22c55e','#3b82f6','#facc15'], smBtns = [], smHost = document.getElementById('smGrid');
+  let smSeq = [], smStep = 0, smReady = false;
+  const flashSm = i => { smBtns[i].classList.add('lit'); setTimeout(() => smBtns[i].classList.remove('lit'), 260); };
+  const playSm = () => {
+    smReady = false; smStep = 0; document.getElementById('smLvl').textContent = `Level ${smSeq.length}`; document.getElementById('smMsg').textContent = 'Watch…';
+    smSeq.forEach((v, idx) => setTimeout(() => flashSm(v), idx*460 + 250));
+    setTimeout(() => { smReady = true; document.getElementById('smMsg').textContent = 'Your turn!'; }, smSeq.length*460 + 320);
+  };
+  SM_COLS.forEach((c, i) => {
+    const b = document.createElement('button'); b.style.background = c;
+    b.onclick = () => {
+      if (!smReady) return; flashSm(i);
+      if (i !== smSeq[smStep]) { smReady = false; document.getElementById('smMsg').textContent = 'Wrong! Press Start.'; return; }
+      smStep++;
+      if (smStep === smSeq.length) {
+        if (smSeq.length > sb.simon) { sb.simon = smSeq.length; ls('op.g2.simon', sb.simon); syncSb(); }
+        smSeq.push(Math.floor(Math.random()*4)); setTimeout(playSm, 550);
+      }
+    };
+    smBtns.push(b); smHost.appendChild(b);
+  });
+  document.getElementById('smStart').onclick = () => { smSeq = [Math.floor(Math.random()*4)]; playSm(); };
+
+  // 9. High-Low Cards
+  let hlCur = 7, hlStreak = 0;
+  const drawHl = hi => {
+    const next = 1 + Math.floor(Math.random()*13);
+    const win = hi ? next >= hlCur : next <= hlCur;
+    hlCur = next; document.getElementById('hlCard').textContent = hlCur;
+    hlStreak = win ? hlStreak + 1 : 0;
+    document.getElementById('hlStreak').textContent = `Streak: ${hlStreak}`;
+    document.getElementById('hlOut').textContent = win ? 'Nice!' : 'Reset to 0!';
+  };
+  document.getElementById('hlHi').onclick = () => drawHl(true);
+  document.getElementById('hlLo').onclick = () => drawHl(false);
+
+  // 10. Magic 8-Ball
+  const M8 = ['Yes, definitely!','Ask again later.','Outlook looks great!','Not looking likely.','Absolutely!','Count on it.','Maybe — stay tuned.','No doubt about it!'];
+  document.getElementById('m8Btn').onclick = () => { document.getElementById('m8Out').textContent = '🎱 ' + M8[Math.floor(Math.random()*M8.length)]; };
+
+  // 11. Brain Anagram
+  const AWS = ['VECTOR','GALAXY','CIPHER','PUZZLE','STREAM','BRIDGE','SIGNAL','PLANET'];
+  let curA = '';
+  const newAn = () => { curA = AWS[Math.floor(Math.random()*AWS.length)]; document.getElementById('anWord').textContent = curA.split('').sort(()=>Math.random()-.5).join(''); document.getElementById('anIn').value = ''; document.getElementById('anOut').textContent = ''; };
+  document.getElementById('anNew').onclick = newAn;
+  document.getElementById('anBtn').onclick = () => { document.getElementById('anOut').textContent = document.getElementById('anIn').value.trim().toUpperCase() === curA ? '✓ Correct!' : `Try again (starts with ${curA[0]})`; };
+  newAn();
+
+  // 12. Unit Converter
+  const updUc = () => {
+    const v = Number(document.getElementById('ucVal').value) || 0, m = document.getElementById('ucMode').value;
+    const map = { km:`${(v*0.621371).toFixed(2)} mi`, mi:`${(v*1.60934).toFixed(2)} km`, c:`${(v*9/5+32).toFixed(1)} °F`, f:`${((v-32)*5/9).toFixed(1)} °C`, kg:`${(v*2.20462).toFixed(2)} lb`, lb:`${(v/2.20462).toFixed(2)} kg` };
+    document.getElementById('ucOut').textContent = '= ' + map[m];
+  };
+  document.getElementById('ucVal').oninput = updUc; document.getElementById('ucMode').onchange = updUc; updUc();
+
+  // 13. Precision Stopwatch
+  let swInt = null, swTenths = 0;
+  const updSw = () => { const s = Math.floor(swTenths/10); document.getElementById('swFace').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}.${swTenths%10}`; };
+  document.getElementById('swTog').onclick = e => {
+    if (swInt) { clearInterval(swInt); swInt = null; e.target.textContent = 'Start'; }
+    else { swInt = setInterval(() => { swTenths++; updSw(); }, 100); e.target.textContent = 'Pause'; }
+  };
+  document.getElementById('swReset').onclick = () => { clearInterval(swInt); swInt = null; swTenths = 0; updSw(); document.getElementById('swTog').textContent = 'Start'; };
+
+  // 14. WCAG Contrast Checker
+  const lum = hex => {
+    const c = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255).map(v => v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4));
+    return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];
+  };
+  const updCc = () => {
+    const fg = document.getElementById('ccFg').value, bg = document.getElementById('ccBg').value;
+    const L1 = Math.max(lum(fg), lum(bg)), L2 = Math.min(lum(fg), lum(bg)), r = (L1+0.05)/(L2+0.05);
+    const s = document.getElementById('ccSample'); s.style.color = fg; s.style.background = bg;
+    document.getElementById('ccOut').textContent = `Ratio: ${r.toFixed(2)}:1 (${r>=7?'AAA':r>=4.5?'AA':'Low'})`;
+  };
+  document.getElementById('ccFg').oninput = updCc; document.getElementById('ccBg').oninput = updCc; updCc();
+})();
+</script>
+</body>
+</html>

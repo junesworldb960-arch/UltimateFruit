@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../../account.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Orbit 15-in-1 Holiday Arcade &amp; Funhouse</title>
+<style>
+  :root{--bg:#0b1322;--panel:#132036;--panel2:#1b2c4a;--border:rgba(154,190,235,.25);--accent:#76efc4;--gold:#facc15;--red:#ef4444;--green:#22c55e;--text:#f8fafc;--muted:#9fb6d4}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at top,#1c3156,#0b1322 65%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif;min-height:100vh}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;background:rgba(11,19,34,.94);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+  .lights{display:flex;justify-content:space-around;padding:7px 10px;background:#08101c;border-bottom:1px solid var(--border);overflow:hidden}
+  .bulb{width:12px;height:12px;border-radius:50%;background:var(--c,#ef4444);box-shadow:0 0 10px var(--c,#ef4444);transition:opacity .25s,transform .25s}
+  .bulb.dim{opacity:.25;transform:scale(.8)}
+  .btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:7px 12px;border-radius:9px;font:650 12.5px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+  .btn:hover{border-color:var(--gold)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#0f222a}
+  .btn.red{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.green{background:var(--green);border-color:var(--green);color:#062312}
+  main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:15px;box-shadow:0 14px 36px rgba(0,0,0,.32);display:grid;gap:10px;align-content:start}
+  .card h3{margin:0;font-size:15.5px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .card h3 span{font-size:11px;color:var(--gold);background:rgba(250,204,21,.12);padding:2px 7px;border-radius:999px}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  input[type=text],input[type=number]{flex:1;min-width:90px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:#0c1526;color:#fff;font:13.5px system-ui,sans-serif}
+  .mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .mem-tile{aspect-ratio:1/1;font-size:1.35rem;border-radius:9px;border:1px solid var(--border);background:#0c1526;color:#fff;cursor:pointer}
+  .mem-tile.open{background:#1d4ed8;border-color:var(--gold)}
+  .mem-tile.done{background:#166534;border-color:#86efac}
+  .whack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .whack-hole{height:58px;border-radius:10px;border:1px solid var(--border);background:#0c1526;font-size:1.5rem;cursor:pointer}
+  .out{min-height:22px;color:var(--accent);font:700 13px ui-monospace,monospace}
+  .muted{font-size:12px;color:var(--muted)}
+  .stats-bar{display:flex;flex-wrap:wrap;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 15px;justify-content:space-between;align-items:center}
+  .stat-chip{background:#0c1526;border:1px solid var(--border);padding:5px 10px;border-radius:999px;font:650 12px ui-monospace,monospace;color:#fef08a}
+</style>
+<script src="../../orbit-quality.js" defer></script></head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <a class="btn" href="../../index.html">← Nexus</a>
+    <strong style="font-size:16px;color:#fef08a">🎪 Orbit 15-in-1 Holiday Arcade</strong>
+  </div>
+  <div class="row">
+    <button class="btn" data-light="twinkle">Twinkle</button>
+    <button class="btn" data-light="chase">Chase</button>
+    <button class="btn" data-light="disco">Disco</button>
+    <button class="btn" data-light="steady">Steady</button>
+  </div>
+</header>
+<div class="lights" id="lights"></div>
+<main>
+  <!-- 15. Unified Scoreboard -->
+  <div class="stats-bar">
+    <strong style="font-size:13.5px;color:#fff">🏆 Unified Arcade Scoreboard (#15)</strong>
+    <div class="row">
+      <span class="stat-chip" id="sbDash">Dash Best: 0</span>
+      <span class="stat-chip" id="sbWhack">Elf Whack Best: 0</span>
+      <span class="stat-chip" id="sbMem">Match Moves Best: —</span>
+      <span class="stat-chip" id="sbQuiz">Quiz Best: 0/5</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- 1. Gift Memory Match -->
+    <section class="card">
+      <h3>1. Gift Memory Match <span id="mmMoves">0 moves</span></h3>
+      <div class="mem-grid" id="mmGrid"></div>
+      <div class="row"><button class="btn green" id="mmReset">New Shuffle</button><span class="muted" id="mmStatus">Match all 8 pairs!</span></div>
+    </section>
+
+    <!-- 2. Reindeer Dash Clicker -->
+    <section class="card">
+      <h3>2. Reindeer Dash Clicker <span id="rdTime">10.0s</span></h3>
+      <div class="row" style="gap:4px;margin-bottom:6px" id="rdModes">
+        <button class="btn" data-sec="1" style="padding:4px 8px;font-size:11px">1s</button>
+        <button class="btn" data-sec="5" style="padding:4px 8px;font-size:11px">5s</button>
+        <button class="btn primary" data-sec="10" style="padding:4px 8px;font-size:11px">10s</button>
+        <button class="btn" data-sec="30" style="padding:4px 8px;font-size:11px">30s</button>
+        <span class="muted" id="rdRankBadge" style="margin-left:auto;font-weight:700;color:#ffd166">Rank: Unranked</span>
+      </div>
+      <button class="btn red" id="rdBtn" style="height:82px;font-size:1.1rem;justify-content:center">🦌 Click to Start 10s Sprint!</button>
+      <div style="height:7px;background:#0d1729;border-radius:99px;overflow:hidden;border:1px solid var(--border);margin:6px 0"><div id="rdBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#ff6b6b) no-repeat;background-clip:padding-box;transition:width .1s"></div></div>
+      <div class="out" id="rdOut">Clicks: 0 · Live CPS: 0.0 · Best: 0</div>
+      <div id="rdBoard" style="margin-top:6px;font-size:11px;color:#cbd8ee;display:flex;flex-direction:column;gap:3px"></div>
+    </section>
+
+    <!-- 3. Whack-an-Elf -->
+    <section class="card">
+      <h3>3. Whack-an-Elf <span id="wkTime">20s</span></h3>
+      <div class="whack-grid" id="wkGrid"></div>
+      <div class="row"><button class="btn primary" id="wkStart">Start 20s</button><span class="out" id="wkScore">Score: 0</span></div>
+    </section>
+
+    <!-- 4. Snowflake Target Burst -->
+    <section class="card">
+      <h3>4. Snowflake Target Burst <span id="sfScore">Hits: 0</span></h3>
+      <div id="sfArena" style="position:relative;height:140px;border-radius:10px;background:#0c1526;border:1px solid var(--border);overflow:hidden"></div>
+      <div class="row"><button class="btn primary" id="sfStart">Spawn Snowflake</button><span class="muted">Tap fast before it jumps!</span></div>
+    </section>
+
+    <!-- 5. Santa Number Guess -->
+    <section class="card">
+      <h3>5. Santa Secret Number (1–100) <span id="ngTries">0 tries</span></h3>
+      <div class="row"><input type="number" id="ngIn" min="1" max="100" placeholder="Guess 1–100"><button class="btn green" id="ngBtn">Guess</button><button class="btn" id="ngNew">Reset</button></div>
+      <div class="out" id="ngOut">I picked a number between 1 and 100!</div>
+    </section>
+
+    <!-- 6. Holiday Trivia Quiz -->
+    <section class="card">
+      <h3>6. Holiday Trivia Quiz <span id="qzProg">1 / 5</span></h3>
+      <div id="qzQ" style="font-weight:650;color:#fef08a"></div>
+      <div id="qzOpts" style="display:grid;gap:6px"></div>
+      <div class="row"><button class="btn" id="qzRestart">Restart Quiz</button><span class="out" id="qzOut"></span></div>
+    </section>
+
+    <!-- 7. Constellation Drawer -->
+    <section class="card">
+      <h3>7. Wish Star Constellation <span>Draw</span></h3>
+      <canvas id="stCanvas" width="300" height="145" style="width:100%;border-radius:10px;background:#060b16;border:1px solid var(--border);cursor:crosshair"></canvas>
+      <div class="row"><button class="btn" id="stClear">Clear Sky</button><span class="muted">Click anywhere to add stars &amp; lines!</span></div>
+    </section>
+
+    <!-- 8. Reindeer Name Generator -->
+    <section class="card">
+      <h3>8. Reindeer Name Generator <span>Fun</span></h3>
+      <div class="row"><input id="rnIn" type="text" placeholder="Your first name…"><button class="btn red" id="rnBtn">Generate</button></div>
+      <div class="out" id="rnOut">Enter a name or just click Generate!</div>
+    </section>
+
+    <!-- 9. Cookie Recipe Scaler -->
+    <section class="card">
+      <h3>9. Santa Cookie Scaler <span id="ckCount">12 cookies</span></h3>
+      <input type="range" id="ckRange" min="6" max="72" step="6" value="12" style="width:100%;accent-color:var(--gold)">
+      <div id="ckOut" class="muted" style="line-height:1.65"></div>
+    </section>
+
+    <!-- 10. Festive Soundboard -->
+    <section class="card">
+      <h3>10. Festive Soundboard <span>Web Audio</span></h3>
+      <div class="row">
+        <button class="btn primary" data-sfx="bell">🔔 Sleigh Bell</button>
+        <button class="btn green" data-sfx="sparkle">✨ Sparkle</button>
+        <button class="btn red" data-sfx="fanfare">🎺 Fanfare</button>
+        <button class="btn" data-sfx="pop">🎉 Pop</button>
+        <button class="btn" data-sfx="magic">🪄 Magic</button>
+        <button class="btn" data-sfx="chime">🎶 Chime</button>
+      </div>
+      <span class="muted">Zero audio files — 100% live synth!</span>
+    </section>
+
+    <!-- 11. Holiday Joke Generator -->
+    <section class="card">
+      <h3>11. Random Holiday Jokes <span>Laugh</span></h3>
+      <div id="jkOut" style="min-height:48px;color:#dbe7f5">Click below for a clean winter joke!</div>
+      <button class="btn green" id="jkBtn">Tell Me a Joke</button>
+    </section>
+
+    <!-- 12. Cozy Quotes -->
+    <section class="card">
+      <h3>12. Cozy Fireplace Quotes <span>Cheer</span></h3>
+      <div id="qtOut" style="min-height:48px;font-style:italic;color:#fde68a"></div>
+      <button class="btn" id="qtBtn">Next Quote</button>
+    </section>
+
+    <!-- 13. New Year Countdown -->
+    <section class="card">
+      <h3>13. New Year's Eve Countdown <span>Live</span></h3>
+      <div id="nyOut" class="out" style="font-size:1.25rem;text-align:center;padding:12px 0">—</div>
+      <span class="muted" style="text-align:center">Counting down to January 1st!</span>
+    </section>
+
+    <!-- 14. Holiday Color Palette Picker -->
+    <section class="card">
+      <h3>14. Festive Mood Palettes <span>Click</span></h3>
+      <div class="row" id="palBtns"></div>
+      <div class="out" id="palOut">Pick a festive color to copy its hex!</div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const lsGet = (k, d) => { try { const v = window.OrbitStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
+  const lsSet = (k, v) => { try { window.OrbitStorage.setItem(k, String(v)); } catch {} };
+
+  // Scoreboard
+  const scores = {
+    dash: Number(lsGet('op.a2.dash', 0)),
+    whack: Number(lsGet('op.a2.whack', 0)),
+    mem: Number(lsGet('op.a2.mem', 0)),
+    quiz: Number(lsGet('op.a2.quiz', 0))
+  };
+  const syncSb = () => {
+    document.getElementById('sbDash').textContent = `Dash Best: ${scores.dash}`;
+    document.getElementById('sbWhack').textContent = `Elf Whack Best: ${scores.whack}`;
+    document.getElementById('sbMem').textContent = `Match Moves Best: ${scores.mem || '—'}`;
+    document.getElementById('sbQuiz').textContent = `Quiz Best: ${scores.quiz}/5`;
+  };
+  syncSb();
+
+  // String Lights (#11 control)
+  const lHost = document.getElementById('lights');
+  const L_COLS = ['#ef4444','#22c55e','#facc15','#60a5fa','#f472b6'];
+  const bulbs = Array.from({ length: 24 }, (_, i) => {
+    const b = document.createElement('i'); b.className = 'bulb'; b.style.setProperty('--c', L_COLS[i % L_COLS.length]); lHost.appendChild(b); return b;
+  });
+  let lightMode = 'twinkle', lightTick = 0;
+  document.querySelectorAll('[data-light]').forEach(btn => btn.onclick = () => { lightMode = btn.dataset.light; });
+  setInterval(() => {
+    lightTick++;
+    bulbs.forEach((b, i) => {
+      if (lightMode === 'steady') b.classList.remove('dim');
+      else if (lightMode === 'chase') b.classList.toggle('dim', (i + lightTick) % 3 !== 0);
+      else if (lightMode === 'disco') { b.classList.remove('dim'); b.style.setProperty('--c', L_COLS[Math.floor(Math.random()*L_COLS.length)]); }
+      else b.classList.toggle('dim', Math.random() < 0.35);
+    });
+  }, 320);
+
+  // Audio helper (#10)
+  let ac = null;
+  const tone = (f, d = 0.16, t = 'triangle', gVal = 0.15) => {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = t; o.frequency.value = f;
+      g.gain.setValueAtTime(gVal, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch {}
+  };
+  document.querySelectorAll('[data-sfx]').forEach(b => b.onclick = () => {
+    const s = b.dataset.sfx;
+    if (s === 'bell') { tone(1046, 0.35, 'sine'); setTimeout(() => tone(1318, 0.3, 'sine'), 80); }
+    else if (s === 'sparkle') { [880,1174,1567,2093].forEach((f,i) => setTimeout(() => tone(f, 0.14, 'sine', 0.1), i*55)); }
+    else if (s === 'fanfare') { [392,523,659,784].forEach((f,i) => setTimeout(() => tone(f, 0.22, 'sawtooth', 0.08), i*100)); }
+    else if (s === 'pop') tone(520, 0.08, 'square', 0.09);
+    else if (s === 'magic') { [659,830,987,1318].forEach((f,i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.12), i*65)); }
+    else tone(523, 0.35, 'sine');
+  });
+
+  // 1. Gift Memory Match
+  const ICONS = ['🎄','🎁','🎅','⛄','🔔','⭐','🦌','🍪'];
+  let mmLock = false, mmFirst = null, mmPairs = 0, mmMoves = 0;
+  function initMem() {
+    mmLock = false; mmFirst = null; mmPairs = 0; mmMoves = 0;
+    document.getElementById('mmMoves').textContent = '0 moves';
+    document.getElementById('mmStatus').textContent = 'Match all 8 pairs!';
+    const deck = [...ICONS, ...ICONS].sort(() => Math.random() - 0.5);
+    const grid = document.getElementById('mmGrid'); grid.replaceChildren();
+    deck.forEach(sym => {
+      const b = document.createElement('button'); b.className = 'mem-tile'; b.textContent = '?';
+      b.onclick = () => {
+        if (mmLock || b.classList.contains('open') || b.classList.contains('done')) return;
+        b.classList.add('open'); b.textContent = sym; tone(600, 0.07, 'sine', 0.08);
+        if (!mmFirst) { mmFirst = { b, sym }; return; }
+        mmMoves++; document.getElementById('mmMoves').textContent = `${mmMoves} moves`;
+        if (mmFirst.sym === sym) {
+          b.classList.replace('open','done'); mmFirst.b.classList.replace('open','done'); mmFirst = null; mmPairs++;
+          if (mmPairs === 8) {
+            document.getElementById('mmStatus').textContent = `Won in ${mmMoves} moves!`;
+            if (!scores.mem || mmMoves < scores.mem) { scores.mem = mmMoves; lsSet('op.a2.mem', mmMoves); syncSb(); }
+          }
+        } else {
+          mmLock = true; const prev = mmFirst.b; mmFirst = null;
+          setTimeout(() => { b.classList.remove('open'); b.textContent = '?'; prev.classList.remove('open'); prev.textContent = '?'; mmLock = false; }, 550);
+        }
+      };
+      grid.appendChild(b);
+    });
+  }
+  document.getElementById('mmReset').onclick = initMem; initMem();
+
+  // 2. Reindeer Dash Clicker + CPS Ranking System
+  const RD_RANKS = [
+    { min: 15.0, name: '👑 Santa Speed God', next: null },
+    { min: 12.0, name: '💎 Polar Grandmaster', next: 15.0 },
+    { min: 10.0, name: '🔥 Rudolph Turbo', next: 12.0 },
+    { min: 8.0,  name: '⚡ Dasher Pro', next: 10.0 },
+    { min: 6.5,  name: '❄️ Frost Sprinter', next: 8.0 },
+    { min: 5.0,  name: '🦌 Sleigh Apprentice', next: 6.5 },
+    { min: 3.0,  name: '🧦 Cozy Elf', next: 5.0 },
+    { min: 0.0,  name: '🐢 Sleepy Snowman', next: 3.0 }
+  ];
+  function getRdRank(cps) {
+    return RD_RANKS.find(r => cps >= r.min) || RD_RANKS[RD_RANKS.length - 1];
+  }
+  let rdDur = 10, rdOn = false, rdCount = 0, rdLeft = 10, rdStart = 0, rdInt = null;
+  let rdBoard = [];
+  try { rdBoard = JSON.parse(window.OrbitStorage.getItem('op.a2.dashBoard') || '[]') || []; } catch {}
+  const rdBtn = document.getElementById('rdBtn');
+  function renderRdBoard() {
+    const el = document.getElementById('rdBoard');
+    if (!rdBoard.length) { el.textContent = 'Finish a sprint to enter the CPS leaderboard!'; return; }
+    el.innerHTML = '<strong>Top 5 CPS Runs:</strong>' + rdBoard.map((r, i) =>
+      `<div style="display:flex;justify-content:space-between;background:#0c1526;padding:3px 7px;border-radius:6px"><span>#${i+1} ${r.rank}</span><span>${r.cps.toFixed(1)} CPS (${r.clicks}/${r.dur}s)</span></div>`
+    ).join('');
+  }
+  renderRdBoard();
+  document.querySelectorAll('#rdModes button').forEach(b => b.onclick = () => {
+    if (rdOn) return;
+    document.querySelectorAll('#rdModes button').forEach(x => x.classList.toggle('primary', x === b));
+    rdDur = Number(b.dataset.sec);
+    rdLeft = rdDur;
+    document.getElementById('rdTime').textContent = rdDur.toFixed(1) + 's';
+    rdBtn.textContent = `🦌 Click to Start ${rdDur}s Sprint!`;
+  });
+  rdBtn.onclick = () => {
+    if (!rdOn) {
+      rdOn = true; rdCount = 1; rdLeft = rdDur; rdStart = performance.now();
+      rdBtn.textContent = 'TAP FAST! 🦌';
+      clearInterval(rdInt);
+      rdInt = setInterval(() => {
+        const elapsed = (performance.now() - rdStart) / 1000;
+        rdLeft = Math.max(0, rdDur - elapsed);
+        document.getElementById('rdTime').textContent = rdLeft.toFixed(1) + 's';
+        const liveCps = elapsed > 0.05 ? rdCount / elapsed : rdCount;
+        const rk = getRdRank(liveCps);
+        document.getElementById('rdRankBadge').textContent = rk.name;
+        const pct = rk.next ? Math.min(100, ((liveCps - rk.min) / (rk.next - rk.min)) * 100) : 100;
+        document.getElementById('rdBar').style.width = pct + '%';
+        document.getElementById('rdOut').textContent = `Clicks: ${rdCount} · Live: ${liveCps.toFixed(1)} CPS · Best: ${scores.dash}`;
+        if (rdLeft <= 0) {
+          clearInterval(rdInt); rdOn = false;
+          const finalCps = rdCount / rdDur;
+          const frk = getRdRank(finalCps);
+          rdBtn.textContent = `${frk.name} (${finalCps.toFixed(1)} CPS) — Go Again!`;
+          if (rdCount > scores.dash && rdDur === 10) { scores.dash = rdCount; lsSet('op.a2.dash', rdCount); syncSb(); }
+          rdBoard.push({ cps: finalCps, clicks: rdCount, dur: rdDur, rank: frk.name });
+          rdBoard.sort((a, b) => b.cps - a.cps);
+          rdBoard = rdBoard.slice(0, 5);
+          try { window.OrbitStorage.setItem('op.a2.dashBoard', JSON.stringify(rdBoard)); } catch {}
+          renderRdBoard();
+          document.getElementById('rdRankBadge').textContent = frk.name;
+          document.getElementById('rdOut').textContent = `Final: ${rdCount} (${finalCps.toFixed(1)} CPS) · ${frk.name} · Best(10s): ${scores.dash}`;
+        }
+      }, 60);
+    } else {
+      rdCount++;
+      rdBtn.style.transform = 'scale(.97)';
+      setTimeout(() => rdBtn.style.transform = '', 50);
+    }
+  };
+
+  // 3. Whack-an-Elf
+  const wkGrid = document.getElementById('wkGrid');
+  const wkHoles = Array.from({ length: 9 }, () => { const b = document.createElement('button'); b.className = 'whack-hole'; wkGrid.appendChild(b); return b; });
+  let wkActive = -1, wkScore = 0, wkLeft = 20, wkTimer = null, wkSpawn = null;
+  wkHoles.forEach((h, i) => h.onclick = () => {
+    if (i === wkActive && wkLeft > 0) { wkScore++; wkActive = -1; h.textContent = ''; tone(780, 0.08); document.getElementById('wkScore').textContent = `Score: ${wkScore}`; }
+  });
+  document.getElementById('wkStart').onclick = () => {
+    clearInterval(wkTimer); clearInterval(wkSpawn);
+    wkScore = 0; wkLeft = 20; document.getElementById('wkScore').textContent = 'Score: 0';
+    wkSpawn = setInterval(() => {
+      wkHoles.forEach(h => h.textContent = '');
+      wkActive = Math.floor(Math.random() * 9); wkHoles[wkActive].textContent = '🧝';
+    }, 620);
+    wkTimer = setInterval(() => {
+      wkLeft--; document.getElementById('wkTime').textContent = wkLeft + 's';
+      if (wkLeft <= 0) {
+        clearInterval(wkTimer); clearInterval(wkSpawn); wkHoles.forEach(h => h.textContent = ''); wkActive = -1;
+        if (wkScore > scores.whack) { scores.whack = wkScore; lsSet('op.a2.whack', wkScore); syncSb(); }
+      }
+    }, 1000);
+  };
+
+  // 4. Snowflake Target Burst
+  const sfArena = document.getElementById('sfArena'); let sfHits = 0;
+  const sfTarget = document.createElement('button');
+  sfTarget.textContent = '❄️'; sfTarget.style.cssText = 'position:absolute;font-size:1.6rem;background:none;border:none;cursor:pointer';
+  const moveSf = () => { sfTarget.style.left = Math.random()*82 + '%'; sfTarget.style.top = Math.random()*72 + '%'; };
+  sfTarget.onclick = () => { sfHits++; document.getElementById('sfScore').textContent = `Hits: ${sfHits}`; tone(980, 0.08, 'sine'); moveSf(); };
+  sfArena.appendChild(sfTarget); moveSf();
+  document.getElementById('sfStart').onclick = moveSf;
+
+  // 5. Number Guess
+  let secret = 1 + Math.floor(Math.random() * 100), tries = 0;
+  const ngReset = () => { secret = 1 + Math.floor(Math.random()*100); tries = 0; document.getElementById('ngTries').textContent = '0 tries'; document.getElementById('ngOut').textContent = 'New secret number picked!'; };
+  document.getElementById('ngNew').onclick = ngReset;
+  document.getElementById('ngBtn').onclick = () => {
+    const v = Number(document.getElementById('ngIn').value); if (!v) return;
+    tries++; document.getElementById('ngTries').textContent = `${tries} tries`;
+    document.getElementById('ngOut').textContent = v === secret ? `🎯 Correct in ${tries} tries!` : (v < secret ? 'Too low — aim higher!' : 'Too high — aim lower!');
+  };
+
+  // 6. Holiday Trivia Quiz
+  const QS = [
+    { q: 'How many reindeer pull Santa’s sleigh (including Rudolph)?', opts: ['7','8','9','10'], a: 2 },
+    { q: 'Which country started the modern Christmas tree tradition?', opts: ['Germany','Canada','France','Japan'], a: 0 },
+    { q: 'What color is the Grinch?', opts: ['Blue','Green','Red','Purple'], a: 1 },
+    { q: 'Which song was originally written for Thanksgiving?', opts: ['Silent Night','Jingle Bells','Deck the Halls','Frosty'], a: 1 },
+    { q: 'What is Frosty the Snowman’s nose made of?', opts: ['Carrot','Button','Berry','Pebble'], a: 1 }
+  ];
+  let qIdx = 0, qScore = 0;
+  function renderQuiz() {
+    if (qIdx >= QS.length) {
+      document.getElementById('qzQ').textContent = `Finished! Score: ${qScore} / ${QS.length}`;
+      document.getElementById('qzOpts').replaceChildren();
+      if (qScore > scores.quiz) { scores.quiz = qScore; lsSet('op.a2.quiz', qScore); syncSb(); }
+      return;
+    }
+    const item = QS[qIdx];
+    document.getElementById('qzProg').textContent = `${qIdx+1} / ${QS.length}`;
+    document.getElementById('qzQ').textContent = item.q;
+    const host = document.getElementById('qzOpts'); host.replaceChildren();
+    item.opts.forEach((opt, i) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = opt;
+      b.onclick = () => {
+        if (i === item.a) { qScore++; document.getElementById('qzOut').textContent = '✓ Correct!'; tone(760, 0.12); }
+        else document.getElementById('qzOut').textContent = `✗ It was ${item.opts[item.a]}`;
+        qIdx++; renderQuiz();
+      };
+      host.appendChild(b);
+    });
+  }
+  document.getElementById('qzRestart').onclick = () => { qIdx = 0; qScore = 0; document.getElementById('qzOut').textContent = ''; renderQuiz(); };
+  renderQuiz();
+
+  // 7. Constellation Drawer
+  const stC = document.getElementById('stCanvas'), stX = stC.getContext('2d'); let pts = [];
+  const drawStars = () => {
+    stX.clearRect(0, 0, 300, 145);
+    stX.strokeStyle = 'rgba(250,204,21,.55)'; stX.lineWidth = 1.5;
+    stX.beginPath(); pts.forEach((p, i) => i ? stX.lineTo(p.x, p.y) : stX.moveTo(p.x, p.y)); stX.stroke();
+    stX.fillStyle = '#fef08a'; pts.forEach(p => { stX.beginPath(); stX.arc(p.x, p.y, 4, 0, Math.PI*2); stX.fill(); });
+  };
+  stC.onclick = e => { const r = stC.getBoundingClientRect(); pts.push({ x: (e.clientX-r.left)/r.width*300, y: (e.clientY-r.top)/r.height*145 }); drawStars(); tone(1100, 0.09, 'sine', 0.08); };
+  document.getElementById('stClear').onclick = () => { pts = []; drawStars(); };
+
+  // 8. Reindeer Name Generator
+  const R_PRE = ['Sparkle','Cocoa','Tinsel','Frosty','Blizzard','Jingle','Dasher','Mitten','Starlight','Cinnamon'];
+  const R_SUF = ['Hooves','Antlers','Bell','Snow','Twinkle','Drift','Glide','Prance','Sleigh','Glow'];
+  document.getElementById('rnBtn').onclick = () => {
+    const n = (document.getElementById('rnIn').value || '').trim();
+    const out = `${R_PRE[Math.floor(Math.random()*R_PRE.length)]} ${R_SUF[Math.floor(Math.random()*R_SUF.length)]}`;
+    document.getElementById('rnOut').textContent = n ? `${n}'s reindeer name: ${out}` : out;
+  };
+
+  // 9. Cookie Recipe Scaler
+  const updCk = () => {
+    const c = Number(document.getElementById('ckRange').value), f = c / 12;
+    document.getElementById('ckCount').textContent = `${c} cookies`;
+    document.getElementById('ckOut').innerHTML = `Flour: <b>${(1.5*f).toFixed(2)} cups</b> · Sugar: <b>${(0.75*f).toFixed(2)} cups</b><br>Butter: <b>${(0.5*f).toFixed(2)} cups</b> · Chips: <b>${(1*f).toFixed(1)} cups</b>`;
+  };
+  document.getElementById('ckRange').oninput = updCk; updCk();
+
+  // 11. Jokes & 12. Quotes
+  const JOKES = [
+    'Why does Santa have three gardens? So he can ho-ho-ho!',
+    'What is a snowman’s favorite drink? Iced tea!',
+    'What do you call a reindeer with bad manners? Rude-olph!',
+    'How does a snowman get to work? By icicle!',
+    'What did one snowflake say to the other? You’re one of a kind!'
+  ];
+  document.getElementById('jkBtn').onclick = () => { document.getElementById('jkOut').textContent = JOKES[Math.floor(Math.random()*JOKES.length)]; };
+  const QUOTES = [
+    '“Peace, warmth, and good company are the best gifts.”',
+    '“Kindness is the snow that makes everything brighter.”',
+    '“Every small joy counts during the winter season.”',
+    '“May your cocoa stay hot and your days stay bright.”'
+  ];
+  let qtI = 0; const nextQ = () => { document.getElementById('qtOut').textContent = QUOTES[qtI++ % QUOTES.length]; };
+  document.getElementById('qtBtn').onclick = nextQ; nextQ();
+
+  // 13. New Year Countdown
+  const updNy = () => {
+    const now = new Date(), ny = new Date(now.getFullYear()+1, 0, 1, 0, 0, 0), d = ny - now;
+    document.getElementById('nyOut').textContent = `${Math.floor(d/86400000)}d ${Math.floor(d/3600000%24)}h ${Math.floor(d/60000%60)}m ${Math.floor(d/1000%60)}s`;
+  };
+  updNy(); setInterval(updNy, 1000);
+
+  // 14. Mood Palettes
+  const PALS = [['Holly Red','#dc2626'],['Pine Green','#16a34a'],['Star Gold','#facc15'],['Ice Blue','#38bdf8'],['Cocoa','#92400e']];
+  const pHost = document.getElementById('palBtns');
+  PALS.forEach(([name, hex]) => {
+    const b = document.createElement('button'); b.className = 'btn'; b.style.borderColor = hex; b.textContent = name;
+    b.onclick = async () => { try { await navigator.clipboard.writeText(hex); } catch {} document.getElementById('palOut').textContent = `Copied ${name}: ${hex}`; };
+    pHost.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>

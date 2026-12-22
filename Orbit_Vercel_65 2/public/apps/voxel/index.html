@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../../account.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="theme-color" content="#79a4ff">
+<title>Voxelcraft 26.4 — Nexus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="voxel.css?v=recovery-48"><script src="../../orbit-quality.js" defer></script></head>
+<body><canvas id="c"></canvas>
+<div id="terraFlash"></div><div id="terraWater"></div><div id="grain"></div><div id="vig"></div><div id="waterFx"></div><div id="hurtFx"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden"><div id="gearHud" hidden><span id="gearDir">↑</span><b id="gearRange"></b><span id="gearClock"></span><i id="gearLife"></i></div><div hidden id="relayHUD" style="position:absolute;top:22%;left:50%;transform:translateX(-50%);padding:6px 12px;background:#071924dc;color:#97ffea;border-radius:10px;white-space:nowrap;font:bold 14px system-ui"><span id="relayArrow" style="display:inline-block;font-size:21px">↑</span> &nbsp;<span id="relayInfo"></span></div><div hidden id="trekStats" style="position:absolute;top:10%;left:50%;transform:translateX(-50%);padding:6px 10px;background:#122331de;color:#c1ffad;border-radius:6px;font:700 13px monospace;white-space:nowrap"></div><div hidden id="navigatorBadge" style="position:absolute;left:50%;top:17%;transform:translateX(-50%);padding:7px 12px;border-radius:6px;background:#101a30dd;color:#74ffe2;font:700 14px monospace;white-space:pre"></div><div id="trailBadge" hidden></div><div id="fieldLabel"></div><div id="saveStatus" role="status"></div><button id="emergencyExport" hidden>Export backup</button><div id="gameAnnouncements" class="srOnly" aria-live="polite"></div><div id="horizonStatus"></div>
+  <div id="cross"></div><div id="atkBar" hidden><div id="atkFill"></div></div>
+  <div id="mineWrap" class="hidden"><div id="mineFill"></div></div>
+  <div id="topLeft">
+    <div id="modeLabel" style="font-size:11px;letter-spacing:2px;color:#b5e3a0">SURVIVAL</div><div id="miniLogo">VOXELCRAFT</div>
+    <div id="clockLine"><span id="clockDot"></span><span id="clockTxt">Day 1 · 07:00</span></div>
+    <div id="terraHud"><div id="terraClimate">Clear · 18°C</div><div class="vital" id="legacyFood"><span>Food</span><i><b id="foodBar"></b></i><em id="foodVal">100</em></div><div class="vital"><span>Water</span><i><b id="drinkBar"></b></i><em id="drinkVal">100</em></div><div class="vital"><span>Energy</span><i><b id="energyBar"></b></i><em id="energyVal">100</em></div><div id="terraActions"><button class="mcbtn" id="eatBtn">Eat [R]</button><button class="mcbtn" id="drinkBtn">Drink [G]</button></div></div>
+    <div id="tracker"><div id="trackerTitle">TIMBER!</div><div id="qbarWrap"><div id="trackerBar"><div id="trackerFill"></div></div></div><div id="trackerCount">0 / 5</div></div>
+  </div>
+  <div id="terraCompass">N</div><canvas id="terraMap" width="118" height="118"></canvas>
+  <div id="topBtns"><button class="mcbtn sq" id="nexusHUD" title="Return to Nexus" onclick="window.nexusHome()" style="width:auto;padding:0 10px;font-size:10px;white-space:nowrap">← NEXUS</button><button class="mcbtn sq" id="arcHUD" title="Arcade (B)">PLAY</button>
+    <button class="mcbtn sq" id="bSnd" title="Toggle all sound (M)"><span class="dot"></span><span id="sndLbl">SND<br>ON</span></button>
+    <button class="mcbtn sq" id="bFull" title="Fullscreen">FULL</button>
+    <button class="mcbtn sq" id="bHelp" title="How to play (H)">?</button>
+    <button class="mcbtn sq" id="workTop" title="Workshop (U)">U</button><button class="mcbtn sq" id="cmdOpen" title="Commands (/)" > / </button><button class="mcbtn sq" id="bPause" title="Pause (Esc)">II</button>
+  </div>
+  <div id="debug" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="hint" class="hidden"></div><div id="moveStatus" aria-label="Movement status"></div>
+  <div id="bottomHud">
+    <div id="itemName"></div>
+    <div id="armorHUD" hidden></div><div id="statusRow"><div id="hearts"></div><div id="hunger" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20"></div><div id="bubbles"></div></div>
+    <div id="xpWrap"><div id="xpLvl">1</div><div id="xpOuter"><div id="xpFill"></div></div></div>
+    <div id="hotbar"></div>
+  </div>
+</div>
+
+<!-- touch controls -->
+<div id="touchUI" class="hidden">
+  <div id="joy"><div id="joyThumb"></div></div>
+  <div class="tbtn" id="tJump">JUMP</div>
+  <div class="tbtn" id="tMine">MINE</div>
+  <div class="tbtn" id="tPlace">PUT</div>
+  <div class="tbtn hidden" id="tUp">▲</div>
+  <div class="tbtn hidden" id="tDown">▼</div>
+  <div class="tbtn" id="tInv">E</div><div class="tbtn" id="tCrawl">CRAWL</div>
+</div>
+
+<!-- title -->
+<div id="title" class="screen"><div id="sunMenu">
+  <div id="logoWrap"><div id="logo">VOXELCRAFT</div><div id="splash">The wilderness remembers.</div></div>
+  <div id="logoSub">SUNMILL   •   VALLEY EDITION</div>
+  <div id="horizonBadge"></div><div id="menu"><button class="mcbtn" onclick="window.nexusHome()">← Nexus</button>
+    <button class="mcbtn" id="worldAccount">Account</button><button class="mcbtn primary" id="bPlay" disabled>Generating…</button>
+    <label class="tip" id="dragOption"><input type="checkbox" id="dragAim"> Drag to look instead of capturing mouse</label><details class="fieldOptions" id="slotMenu"><summary>Worlds &amp; backups</summary><div><label for="worldSlots" class="tip">Saved worlds</label><select id="worldSlots" aria-label="Saved worlds"></select><div id="hardcoreStatus" class="tip" role="status"></div><button class="mcbtn" id="cloudWorlds" hidden>Cloud world backups</button><div id="worldTools"><button class="mcbtn" id="exportWorld">Export save</button><button class="mcbtn" id="importWorld">Import save</button></div><input id="worldFile" type="file" accept=".json" hidden>
+    </div></details><details class="fieldOptions"><summary>＋ Create world</summary><div><select id="landType" aria-label="Start region"><option value="vale">Sunmill Vale · O to race in Survival</option><option value="wild">Wilderness · natural spawn</option></select><input id="worldName" maxlength="80" placeholder="World name" aria-label="New world name" value="My World"><label class="hcChoice"><input id="newHardcore" type="checkbox"> <span>Hardcore <small>One life · Hard difficulty · No cheats</small></span></label><select id="titleMode" aria-label="Game mode" style="background:#17282e;color:#edf5ee;padding:10px;border:1px solid #ffffff45;border-radius:6px;font:inherit"><option value="survival">Survival</option><option value="creative">Creative</option><option value="adventure">Adventure</option><option value="spectator">Spectator</option></select><div id="seedRow"><input id="seedIn" maxlength="4096" placeholder="Any text, symbols or number" aria-label="World seed: text, symbols or number" spellcheck="false"><button class="mcbtn" id="bDice" title="Random seed">🎲</button></div>
+    <div id="seedStatus" role="status" style="font-size:16px;color:#d1e4c9;line-height:1.2;overflow-wrap:anywhere">Any text or symbols · blank for random · 64-bit seeds</div><button class="mcbtn" id="copySeed">Copy current world seed</button><button class="mcbtn gold" id="bNew">Generate new world</button></div></details><button class="mcbtn" id="arcTitle">World trials</button><a class="mcbtn" href="../arcade/index.html" style="text-decoration:none;text-align:center">Arcade</a><div class="row2"><button class="mcbtn" id="bHow">How to Play</button><button class="mcbtn" id="bSet">Settings</button></div>
+  </div>
+  <div id="titleSaveStatus" role="status"></div><div id="loadWrap"><div id="loadTxt">Generating terrain…</div><div class="barOuter"><div class="barFill" id="loadFill"></div></div></div>
+  <div id="tFoot"><span>Sunmill · 3D sandbox</span><span id="controlFoot">WASD move · LMB mine · RMB place</span></div>
+</div>
+
+</div><!-- pause -->
+<div id="pause" class="screen hidden"><div class="panel" style="width:min(420px,92vw)">
+  <h2>Game Paused</h2>
+  <div class="stats" id="pStats"></div>
+  <div class="btnCol">
+    <button class="mcbtn primary" id="bResume">Resume</button>
+    <button class="mcbtn" id="bPHow">How to Play</button><button class="mcbtn" id="arcPause">Arcade &amp; journal</button>
+    <button class="mcbtn" id="bPSet">Settings / Game mode</button><button class="mcbtn" id="workOpen">Workshop &amp; contracts (U)</button><a class="mcbtn" href="../builds/index.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Build ideas &amp; commands</a><button class="mcbtn" id="bTravel">World travel / modes</button>
+    <button class="mcbtn danger" id="bQuit">Save &amp; Quit to Title</button><button class="mcbtn" onclick="window.nexusHome()">Save &amp; return to Nexus</button>
+  </div>
+</div></div>
+
+<!-- death -->
+<div id="death" class="screen hidden">
+  <div class="gearRecap"><h1 id="gearOutcome">Inventory</h1>
+  <div class="stats" id="dStats"></div><p id="gearNote"></p><div class="gearItems" id="gearItems"></div></div>
+  <div class="btnCol" style="width:min(340px,88vw)">
+    <button class="mcbtn primary" id="bRespawn">Respawn</button>
+    <button class="mcbtn" id="bDQuit">Title Screen</button>
+  </div>
+</div>
+
+<!-- inventory -->
+<div id="inv" class="screen hidden" style="background:rgba(6,8,20,.45)"><div class="panel">
+  <button class="mcbtn xbtn" id="invX">X</button>
+  <h2>Inventory &amp; Crafting</h2>
+  <div class="tip" style="margin-bottom:10px">Click an item to put it in your selected hotbar slot <b id="invSlotN">1</b>.</div>
+  <div id="gearRack"><div id="gearSlots"></div><div id="gearTools"><select id="gearKit" aria-label="Hotbar layout"><option value="0">Mining</option><option value="1">Building</option><option value="2">Exploring</option></select><button id="gearSave">Save layout</button><button id="gearApply">Load</button><button id="gearUndo">Undo</button><button id="gearBest">Equip best armor</button></div><div role="status" id="gearMsg"></div></div>
+<div class="arcFilters"><select id="gearSort" aria-label="Sort inventory"><option value="default">Default</option><option value="abc">A–Z</option><option value="qty">Most owned</option></select><input id="invSearch" placeholder="Search items and recipes" autocomplete="off"><label><input id="craftOnly" type="checkbox"> Craftable only</label></div><div class="arcFilters" style="margin:8px 0"><select id="mcBlockCategory"><option value="all">All inventory</option><option value="blocks">Blocks</option><option value="items">Items</option><option value="stone">Stone / minerals</option><option value="wood">Wood</option><option value="glass">Glass</option><option value="leaf">Plants</option><option value="sand">Sand</option><option value="grass">Earth</option></select><button class="mcbtn" id="mcPrev">◀</button><span id="mcPageStatus"></span><button class="mcbtn" id="mcNext">▶</button></div><div id="invGrid"></div>
+  <h3>Crafting</h3><p class="tip farmHelp">Farming: hoe dirt, plant seeds or vegetables on farmland, irrigate with nearby water, and use bone meal to accelerate growth. Harvest mature crops.</p>
+  <section id="gridCraft" aria-label="Crafting grid and equipment"></section><div id="recipes"></div>
+</div></div>
+
+<!-- quests -->
+<div id="quests" class="screen hidden" style="background:rgba(6,8,20,.45)"><div class="panel">
+  <button class="mcbtn xbtn" id="qX">X</button>
+  <h2>Advancements</h2>
+  <div id="questList"></div>
+</div></div>
+
+<!-- help -->
+<div id="help" class="screen hidden" style="background:rgba(6,8,20,.45)"><div class="panel">
+  <button class="mcbtn xbtn" id="helpX">X</button>
+  <h2>How to Play</h2><div class="tip">Survival expedition • Shift + O starts or cancels a three-part travel, climb and return quest for 45 XP. Mark your start with comma.<br>Waypoints • Comma saves a location. Period cycles through up to eight markers and off. Semicolon deletes the selected marker. Arrows show the direction relative to your view and Y shows the height difference. Markers stay on this device.<br>Sunmill Vale • Press O in Survival to start or cancel the 13-ring race. The first ring starts the clock. Slime blocks bounce you unless you crouch. In Survival, collect the five floating gold markers. Follow the distance and compass letters. Each gives 10 XP. Finish to earn diamond ore.<br>Creative • Hold a full block. Aim at two faces and press V at each to fill the space between them. X cancels or undoes. Up to 512 cells, 32 per side.<br>Explore • Press N in Survival to equip a matching tool. Carry a torch for light. Hold jump by a ladder to climb. Plant saplings from leaves on dirt or grass, then wait nearby in daylight or use bone meal.</div>
+  <div class="helpCols">
+    <div>
+      <h3>Movement</h3>
+      <div class="kline"><span class="kbd">W A S D</span> walk</div>
+      <div class="kline"><span class="kbd">MOUSE</span> look around</div>
+      <div class="kline"><span class="kbd">SPACE</span> jump / hold to swim up</div>
+      <div class="kline"><span class="kbd" id="sprintKey">CTRL</span> sprint</div>
+      <div class="kline"><span class="kbd" id="sneakKey">SHIFT / C</span> sneak (safe on edges) / dive / fly down</div>
+      <div class="kline"><span class="kbd">F</span> toggle flight (Creative)</div>
+      <h3>Actions</h3><div class="kline"><span class="kbd">B</span> arcade, world trials &amp; journal</div><div class="kline"><span class="kbd">F4</span> cycle game modes (normal worlds only)</div><div class="kline"><span class="kbd">T</span> world travel and mode menu</div><div class="tip">Spectator: fly through blocks, Space up, C down, scroll to change speed. Adventure: no mining or placement.</div>
+      <div class="kline"><span class="kbd">LMB</span> hold to mine / bonk critters</div>
+      <div class="kline"><span class="kbd">RMB</span> place block</div>
+      <div class="kline"><span class="kbd">MMB</span> pick targeted block</div>
+      <div class="kline"><span class="kbd">1–9 / ⭡</span> hotbar (wheel scrolls)</div>
+      <div class="kline"><span class="kbd">E</span> inventory &amp; crafting</div>
+      <div class="kline"><span class="kbd">Q</span> advancements</div>
+      <div class="kline"><span class="kbd">M</span> mute all sound</div>
+      <div class="kline"><span class="kbd">F3</span> debug info</div>
+      <div class="kline"><span class="kbd">ESC</span> pause</div>
+    </div>
+    <div>
+      <h3>Survival tips</h3>
+      <div class="tip">⛏ <b>Punch a tree</b> to get logs, then press <b>E</b> and craft planks, sticks and torches. Coal makes torches — mine the black-flecked stone.</div>
+      <div class="tip">💎 <b>Diamonds hide below Y=10.</b> Dig a staircase down or find a cave mouth. Gold fuels glowstone.</div>
+      <div class="tip">🔥 <b>Place torches before nightfall</b> — they cast real light. Glowstone lights up whole rooms.</div>
+      <div class="tip">❤ Falling more than 3 blocks hurts. Swim with movement keys; hold Space to rise and Shift (Java controls) or C to dive. Sprint forward (Ctrl in Java controls) and look up or down to swim in that direction. Watch the oxygen bubbles. Hold P to crawl through one-block gaps; climb ladders, vines and scaffolding with forward or Space. With an elytra selected, press Space while falling to glide; select a firework rocket and right-click to boost (or carry rockets and press Space again while gliding). Sneak (<b>C</b>) never walks off edges.</div>
+      <div class="tip">🏆 Complete all <b>13 advancements</b> to master the world. Rewards are instant.</div>
+      <div class="tip">🕊 Switch to <b>Creative</b> in Settings for infinite blocks, flight and no damage.</div>
+      <div class="tip">🌊 Water has animated waves, flowing water, and natural sand, gravel, clay and stone beds. Press G near water to drink. R eats food. K toggles the minimap. Worlds autosave every 25 seconds.</div>
+      <div class="tip">📱 On touch screens: left stick moves, drag the right side to look, buttons mine / place / jump. In water, SWIM rises and DIVE descends.</div>
+    </div>
+  </div>
+</div></div>
+
+<div id="cmdTitle" style="position:fixed;top:35%;left:50%;transform:translateX(-50%);font-size:clamp(24px,5vw,64px);text-shadow:2px 3px #000;pointer-events:none;z-index:19;text-align:center"></div><div id="cmdBars" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(380px,55vw);text-align:center;pointer-events:none;z-index:11"></div>
+<div id="commands" class="screen hidden" style="background:#080e16bb"><div class="panel" style="width:min(940px,96vw);max-height:92vh"><button id="cmdClose" class="mcbtn xbtn">X</button><h2>COMMAND CENTER · JAVA 26.4</h2><div class="tip">Local command simulator · / or Y to open · ↑↓ history · Tab autocomplete. Commands can modify your world directly.</div><div id="cmdOutput" aria-live="polite" style="height:140px;overflow:auto;background:#0b100d;padding:10px;font:15px/1.5 monospace;white-space:pre-wrap;border:1px solid #5d7157">Enter /help or select a command below.</div><div style="display:flex;gap:8px;margin:10px 0"><input id="cmdInput" placeholder="/give @s minecraft:diamond 64" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button id="cmdRun" class="mcbtn primary">Run</button></div><div id="cmdSuggest" style="display:flex;gap:5px;flex-wrap:wrap"></div><h3>Command library · 94 Java command names</h3><label><input type="checkbox" id="cmdReference"> Include reference-only commands</label><input id="cmdSearch" placeholder="Filter commands…" style="width:100%;margin:5px 0"><div id="cmdCatalog" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px;max-height:180px;overflow:auto"></div><details style="margin-top:15px"><summary>Local function / macro builder</summary><input id="cmdMacroName" placeholder="my_build"><textarea id="cmdMacroBody" rows="4" placeholder="/setblock ~ ~ ~ stone" style="width:100%"></textarea><button id="cmdMacroSave" class="mcbtn">Save session macro</button></details></div></div>
+<!-- settings -->
+<div id="workshop" class="screen hidden" style="background:rgba(6,8,20,.7)"><div class="panel" style="width:min(720px,96vw)"><button class="mcbtn xbtn" id="workXBtn">X</button><h2>Commandverse Workshop</h2><div class="tip" id="workSummary"></div><h3>Creative blueprints</h3><a class="mcbtn" href="../builds/index.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">24 build ideas · plans &amp; commands</a><div class="tip">Choose a structure and an origin relative to your feet. Preview before placing. Existing blocks are preserved by default.</div><div class="srow"><label>Structure</label><select id="workPlan"></select></div><div class="srow"><label>Rotation</label><select id="workRot"><option>0</option><option>90</option><option>180</option><option>270</option></select></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">X <input id="workX" type="number" value="8" style="width:68px"> Y <input id="workY" type="number" value="0" style="width:68px"> Z <input id="workZ" type="number" value="0" style="width:68px"></div><label><input type="checkbox" id="workReplace"> Replace existing blocks</label><div class="btnCol" style="margin-top:10px"><button class="mcbtn" id="workPreview">Preview block count</button><button class="mcbtn primary" id="workBuild">Build blueprint</button><button class="mcbtn" id="workUndo">Undo last blueprint</button></div><h3>Voxel Architect models</h3><a class="mcbtn" href="../builds/painter.html" target="_blank" rel="noopener" style="display:block;text-align:center">Open 3D voxel painter</a><div class="tip">Send a model from Architect, set the offsets above, then preview or place. Creative only. Existing blocks are preserved unless Replace is checked.</div><button class="mcbtn" id="architectPreview">Preview Architect model</button><button class="mcbtn" id="architectImport">Import Architect model</button><div class="tip" id="workMsg" aria-live="polite"></div><h3>Survival daily contracts</h3><div class="tip">Progress begins when you first open the workshop that world day. Claim XP before the next day.</div><div id="workContracts"></div><h3>Skill mastery</h3><div class="tip" id="workSkills" style="white-space:pre-line"></div></div></div><div id="travel" class="screen hidden" style="background:rgba(6,8,20,.65)"><div class="panel"><button class="mcbtn xbtn" id="travelX">X</button><h2>World travel &amp; modes</h2><div class="tip">World: 30,000,000 × 30,000,000 blocks. X/Z −15,000,000 to 14,999,999. Build height: Y 0–319. Switch mode here or use F4 while playing.</div><div id="gearTravel"></div><div id="travelInfo" class="tip"></div><div class="srow"><label for="classicSurvival">Classic survival (hunger only)</label><input id="classicSurvival" type="checkbox" checked></div><div class="srow"><label>Game mode</label><select id="quickMode"><option value="survival">Survival</option><option value="creative">Creative</option><option value="adventure">Adventure</option><option value="spectator">Spectator</option></select></div><div class="srow"><label>X</label><input type="number" id="travelXCoord" value="10000" min="-15000000" max="14999999" step="1" style="width:55%"></div><div class="srow"><label>Z</label><input type="number" id="travelZCoord" value="10000" min="-15000000" max="14999999" step="1" style="width:55%"></div><div class="btnCol"><button class="mcbtn primary" id="relayStart">Start beacon run</button><div class="tip">Follow five green beacons and race back to your starting point. Pass within four blocks at any height.</div><button class="mcbtn primary" id="travelGo">Teleport to surface (Creative / Spectator)</button><button class="mcbtn" id="travelSpawn">Return to spawn</button><button class="mcbtn" id="travelRandom">Random far coordinates</button><button class="mcbtn" id="travelHome">Travel to marked home</button></div><div id="travelMessage" class="tip" role="status"></div></div></div><div id="settings" class="screen hidden" style="background:rgba(6,8,20,.45)"><div class="panel">
+  <button class="mcbtn xbtn" id="setX">X</button>
+  <h2>Settings</h2><div class="tip expedition-tip"><b>EXPEDITION UPDATE</b> · P: crawl · Shift/C: sneak or dive · Space: swim/climb/jump · Ctrl: sprint · Space while falling with elytra: glide · F5: camera · Delete: drop item. Ice, soul sand, honey, mud, webs and underwater bubble currents affect movement.</div><label class="srow">Java movement keys (Ctrl sprint, Shift sneak)<input id="javaControls" type="checkbox" checked></label><label class="srow">Movement layout <select id="moveLayout"><option value="wasd">WASD + arrows</option><option value="zqsd">ZQSD + arrows</option><option value="ijkl">IJKL + arrows</option></select></label><section id="javaPack" style="background:#17251d;border:1px solid #63814a;padding:12px;margin:0 0 16px;border-radius:9px"><h3 style="margin:0 0 9px">JAVA RESOURCE PACKS</h3><p class="tip">For original Minecraft textures, select your installed Java client JAR (26.4.jar), or a Java resource-pack ZIP. Files stay in this browser.</p><input id="jpFile" type="file" accept=".jar,.zip" hidden><div style="display:flex;flex-wrap:wrap;gap:7px"><button id="jpImport" class="mcbtn primary">Import JAR / ZIP</button><button id="jpReset" class="mcbtn">Reset pack</button></div><p id="jpStatus" class="tip" style="margin-top:9px" role="status">Built-in pixel art · no imported pack</p><div class="srow"><label>Classic Java-style visuals</label><input id="jpClassic" type="checkbox" checked></div><div class="srow"><label>Improved distance fog</label><input id="jpFog" type="checkbox" checked></div><div class="srow"><label>Breakable brittle ice</label><input id="jpIce" type="checkbox" checked></div><button id="jpGallery" class="mcbtn" style="width:100%">Build creative test gallery</button><p class="tip" style="margin-top:8px">Gallery places a selection of blocks in a new area near you. Creative only.</p></section><div class="srow"><label>Correct tool required for ore &amp; stone drops</label><input id="strictTools" type="checkbox"></div><div class="srow"><label for="keepItems">Keep inventory on death</label><input id="keepItems" type="checkbox"></div><div class="srow"><label for="guideToggle">Show dropped gear compass</label><input id="guideToggle" type="checkbox" checked></div>
+  <div class="srow"><label>Render distance</label><input type="range" id="sRD" min="2" max="12" step="1"><span class="val" id="sRDv"></span></div>
+  <div class="srow"><label>Field of view</label><input type="range" id="sFOV" min="60" max="110" step="1"><span class="val" id="sFOVv"></span></div>
+  <div class="srow"><label>Mouse sensitivity</label><input type="range" id="sSens" min="0.2" max="2.5" step="0.05"><span class="val" id="sSensv"></span></div>
+  <div class="srow"><label>Sunny plucks · music</label><input type="range" id="sMus" min="0" max="1" step="0.05"><span class="val" id="sMusv"></span></div>
+  <div class="srow"><label>Sound volume</label><input type="range" id="sSfx" min="0" max="1" step="0.05"><span class="val" id="sSfxv"></span></div>
+  <div class="srow"><label>Day length</label><select id="sDay"><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="1200">20 minutes</option></select></div>
+  <div class="srow"><label>Difficulty</label><select id="horizonDifficulty"><option value="peaceful">Peaceful</option><option value="normal">Normal</option><option value="hard">Hard</option></select></div><div class="srow"><label>Game mode</label><select id="sMode"><option value="survival">Survival</option><option value="creative">Creative</option><option value="adventure">Adventure</option><option value="spectator">Spectator</option></select></div>
+  <div class="srow"><label>Graphics quality</label><select id="terraQuality"><option value="low">Performance</option><option value="medium">Balanced</option><option value="high">Cinematic shadows</option></select></div>
+   <div class="srow"><label>Weather</label><select id="terraWeather"><option value="auto">Dynamic</option><option value="clear">Clear</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option></select></div>
+   <div class="srow"><label>Realistic survival needs</label><input id="terraNeeds" type="checkbox"></div>
+   <div class="srow"><label>Particles</label><input type="checkbox" id="sPart"></div>
+  <div class="srow"><label>Clouds</label><input type="checkbox" id="sClouds"></div>
+  <div class="srow"><label>Auto-jump (step up blocks)</label><input type="checkbox" id="sJump"></div>
+  <div class="btnCol" style="margin-top:14px">
+    <h3>Advanced video &amp; world settings</h3><div class="srow"><label for="allowCheats">Allow cheats in survival</label><input id="allowCheats" type="checkbox" checked></div><div class="srow"><label for="mc_spawnMobs">Natural mobs</label><input type="checkbox" id="mc_spawnMobs"></div><div class="srow"><label for="mc_mobCap">Entity limit</label><input type="range" id="mc_mobCap" min="4" max="64" step="4"><span id="mc_mobCap_v" class="val"></span></div><div class="srow"><label for="mc_scale">Resolution scale</label><input type="range" id="mc_scale" min="0.5" max="1.5" step="0.25"><span id="mc_scale_v" class="val"></span></div><div class="srow"><label for="mc_brightness">Brightness</label><input type="range" id="mc_brightness" min="0.5" max="2" step="0.1"><span id="mc_brightness_v" class="val"></span></div><div class="srow"><label for="mc_ao">Ambient occlusion</label><input type="checkbox" id="mc_ao"></div><div class="srow"><label for="mc_bob">View bobbing</label><input type="checkbox" id="mc_bob"></div><div class="srow"><label for="mc_fog">Distance fog</label><input type="checkbox" id="mc_fog"></div><div class="srow"><label for="mc_crosshair">Crosshair</label><input type="checkbox" id="mc_crosshair"></div><div class="srow"><label for="mc_heldItem">Show held item</label><input type="checkbox" id="mc_heldItem"></div><div class="srow"><label for="mc_autosave">Autosave interval (sec)</label><input type="range" id="mc_autosave" min="10" max="120" step="5"><span id="mc_autosave_v" class="val"></span></div><div class="srow"><label for="mc_fpsCap">Frame limit (0 = unlimited)</label><input type="range" id="mc_fpsCap" min="0" max="120" step="15"><span id="mc_fpsCap_v" class="val"></span></div><div class="srow"><label for="mc_showWeather">Weather particles</label><input type="checkbox" id="mc_showWeather"></div><div class="srow"><label for="mc_waterOpacity">Water opacity</label><input type="range" id="mc_waterOpacity" min="0.3" max="1" step="0.05"><span id="mc_waterOpacity_v" class="val"></span></div><div class="srow"><label for="mc_showHand">Hand sway</label><input type="checkbox" id="mc_showHand"></div><div class="srow"><label for="mc_invertY">Invert mouse Y</label><input type="checkbox" id="mc_invertY"></div><div class="srow"><label for="mc_showHud">Show HUD</label><input type="checkbox" id="mc_showHud"></div><h3>Creative entity laboratory · 163 catalog entries</h3><div class="tip">Select an entity and spawn its simplified 3D model four blocks ahead. Living entities move or attack; vehicle and projectile models are previews, not full vanilla mechanics.</div><div class="srow"><input id="mcMobSearch" placeholder="Search entities" style="width:45%"><select id="mcMobSelect" style="max-width:53%"></select></div><div class="arcFilters"><button class="mcbtn primary" id="mcSummon">Spawn</button><button class="mcbtn" id="mcClear">Clear summons</button></div><div class="tip" id="mcMobStatus"></div><button class="mcbtn primary" id="bDone">Done</button>
+    <button class="mcbtn" id="bReset">Reset to Defaults</button>
+  </div>
+</div></div>
+
+<div id="arcade" class="screen hidden" style="background:#081015e8"><div class="panel arcPanel"><button id="arcX" class="mcbtn xbtn">X</button><div class="arcEyebrow">VOXELCRAFT / EXTRA MODES</div><h2>Arcade &amp; Expedition</h2><div class="arcTabs"><button id="arcGames" class="mcbtn">MINIGAMES</button><button id="arcTrials" class="mcbtn">WORLD TRIALS</button><button id="arcJournal" class="mcbtn">JOURNAL</button></div><div id="arcContent"></div></div></div><div id="trialHUD" class="hidden"></div>
+<!-- error -->
+<div id="err" class="screen hidden"><div class="panel">
+  <h2>Something broke a block…</h2>
+  <div class="stats" id="errMsg">WebGL or the 3D engine could not be loaded.</div>
+  <button class="mcbtn" onclick="window.nexusHome()">← Nexus</button><button class="mcbtn primary" id="bReload" onclick="location.reload()">Reload</button>
+</div></div>
+
+<noscript><div class="screen" style="z-index:60;background:#160c08"><div class="panel"><h2>JavaScript required</h2><div class="stats">Voxelcraft needs JavaScript to build its world.</div></div></div></noscript>
+
+<!-- Materials are generated procedurally at runtime. -->
+
+
+
+<div id="station" class="screen hidden"><div class="panel" style="width:min(640px,94vw);max-height:88vh;overflow:auto"><button id="stationClose" class="mcbtn xbtn">X</button><h2 id="stationTitle">Container</h2><div id="stationBody"></div></div></div>
+<dialog id="cloudDialog" aria-label="Cloud world backups"><h2>Cloud world backups</h2><p>Save a separate snapshot or restore a copy on another device. Your existing worlds stay intact.</p><button id="cloudBackup">Back up current world</button><p id="cloudStatus" role="status"></p><div id="cloudList"></div><button id="cloudClose">Close</button></dialog><script src="engine.js?v=recovery-48"></script>
+<script>window.nexusHome=()=>{try{if(typeof saveWorld==="function")saveWorld(true);}catch{}try{if(document.pointerLockElement)document.exitPointerLock();}catch{}location.href="../../index.html";};if(new URLSearchParams(location.search).has("arcade"))location.replace("../arcade/index.html");else window.nexusStartWorld();</script><script src="voxel-pro.js"></script></body></html>

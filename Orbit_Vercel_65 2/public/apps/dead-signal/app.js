@@ -1,0 +1,878 @@
+import {
+  ACHIEVEMENTS,
+  DEFAULT_CONFIG,
+  DEFAULT_SAVE,
+  DIFFICULTIES,
+  ENEMIES,
+  SECTORS,
+  WEAPONS,
+  formatTime,
+  getSaveKey,
+  loadSave,
+  readStore,
+  writeStore,
+} from "./data.js";
+import { GameEngine } from "./engine.js";
+
+const root = document.getElementById("app");
+const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (s) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[s],
+  );
+
+function loadoutKey() {
+  return window.NexusAccount?.scope
+    ? window.NexusAccount.scope("orbit.deadsignal.loadout.v1")
+    : "dead-signal-loadout";
+}
+
+function readConfig(save) {
+  try {
+    const raw =
+      readStore(loadoutKey()) ||
+      (window.NexusAccount?.identity?.id === "guest"
+        ? readStore("dead-signal-loadout")
+        : null);
+    const c = JSON.parse(raw || "null");
+    if (
+      c &&
+      save.unlockedWeapons.includes(c.weapon) &&
+      SECTORS.some((s) => s.id === c.sector) &&
+      DIFFICULTIES.some((d) => d.id === c.difficulty)
+    ) {
+      return c;
+    }
+  } catch {
+    /* Optional persistence */
+  }
+  return { ...DEFAULT_CONFIG };
+}
+
+let save = loadSave();
+let config = readConfig(save);
+let page = getPage();
+let modal = null;
+let engine = null;
+let gameResult = null;
+let toastMsg = "";
+let toastTimer = 0;
+let unlockedSet = new Set(ACHIEVEMENTS.filter((a) => a.check(save)).map((a) => a.id));
+
+function getPage() {
+  const h = window.location.hash.slice(1);
+  return ["play", "armory", "field-guide", "records"].includes(h) ? h : "play";
+}
+
+function persistSave() {
+  writeStore(getSaveKey(), JSON.stringify(save));
+  const newly = ACHIEVEMENTS.filter(
+    (a) => a.check(save) && !unlockedSet.has(a.id),
+  );
+  if (newly.length) {
+    showToast(
+      `ACHIEVEMENT UNLOCKED: ${newly[0].name}${newly.length > 1 ? ` +${newly.length - 1}` : ""}`,
+    );
+  }
+  unlockedSet = new Set(ACHIEVEMENTS.filter((a) => a.check(save)).map((a) => a.id));
+}
+
+function persistConfig() {
+  writeStore(loadoutKey(), JSON.stringify(config));
+}
+
+function showToast(msg) {
+  toastMsg = msg;
+  clearTimeout(toastTimer);
+  renderToast();
+  toastTimer = window.setTimeout(() => {
+    toastMsg = "";
+    renderToast();
+  }, 3600);
+}
+
+function renderToast() {
+  const old = document.querySelector(".toast");
+  if (old) old.remove();
+  if (!toastMsg) return;
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.setAttribute("role", "status");
+  el.textContent = toastMsg;
+  document.body.appendChild(el);
+}
+
+function navigate(next) {
+  page = next;
+  window.location.hash = next;
+  render();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function weaponById(id) {
+  return WEAPONS.find((w) => w.id === id) || WEAPONS[0];
+}
+function sectorById(id) {
+  return SECTORS.find((s) => s.id === id) || SECTORS[0];
+}
+function diffById(id) {
+  return DIFFICULTIES.find((d) => d.id === id) || DIFFICULTIES[0];
+}
+
+function onRunEnd(record) {
+  if (!save.records.some((r) => r.id === record.id)) {
+    save = {
+      ...save,
+      credits: save.credits + record.credits,
+      totalKills: save.totalKills + record.kills,
+      totalTime: save.totalTime + record.time,
+      totalRuns: save.totalRuns + 1,
+      victories: save.victories + (record.victory ? 1 : 0),
+      bestWave: Math.max(save.bestWave, record.wave),
+      bestScore: Math.max(save.bestScore, record.score),
+      records: [record, ...save.records].slice(0, 100),
+    };
+    persistSave();
+    try {
+      const scoreVal = Math.max(1, Math.min(100000000, Math.round(record.score)));
+      window.NexusAccount?.best?.("deadsignal_run", scoreVal);
+      if (record.victory) {
+        window.NexusAccount?.awardXP?.(120, "Dead Signal extraction");
+      } else if (record.wave >= 5) {
+        window.NexusAccount?.awardXP?.(40, "Dead Signal wave " + record.wave);
+      }
+    } catch {
+      /* Orbit hooks optional */
+    }
+  }
+  gameResult = record;
+}
+
+function unlockOrEquip(id) {
+  const w = weaponById(id);
+  if (save.unlockedWeapons.includes(id)) {
+    config = { ...config, weapon: id };
+    persistConfig();
+    showToast(`${w.name} EQUIPPED.`);
+    render();
+    return;
+  }
+  if (save.credits < w.cost) {
+    showToast(`NEED ${w.cost - save.credits} MORE FIELD CREDITS.`);
+    return;
+  }
+  save = {
+    ...save,
+    credits: save.credits - w.cost,
+    unlockedWeapons: [...save.unlockedWeapons, id],
+  };
+  config = { ...config, weapon: id };
+  persistSave();
+  persistConfig();
+  showToast(`${w.name} UNLOCKED & EQUIPPED.`);
+  render();
+}
+
+function exportSave() {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(save, null, 2)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "dead-signal-field-records.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast("FIELD RECORDS EXPORTED.");
+}
+
+function startRun() {
+  if (!save.unlockedWeapons.includes(config.weapon)) return;
+  modal = null;
+  gameResult = null;
+  if (engine) {
+    engine.destroy();
+    engine = null;
+  }
+  renderGame();
+}
+
+function exitRun() {
+  if (engine) {
+    engine.destroy();
+    engine = null;
+  }
+  gameResult = null;
+  render();
+}
+
+function renderOrbitStrip() {
+  const playerName = window.NexusAccount?.identity?.name || "Guest";
+  return `
+    <div class="orbit-strip">
+      <div class="orbit-strip-links">
+        <a href="../../index.html">← Orbit library</a>
+        <a href="../../missions.html">Missions</a>
+        <button type="button" data-action="orbit-profile">Player profile</button>
+      </div>
+      <span>Playing as ${esc(playerName)} · Scoped save</span>
+    </div>
+  `;
+}
+
+function renderHeader() {
+  const tabs = [
+    ["play", "01 PLAY"],
+    ["armory", "02 ARMORY"],
+    ["field-guide", "03 FIELD GUIDE"],
+    ["records", "04 RECORDS"],
+  ];
+  return `
+    <header class="site-header">
+      <a href="#play" class="brand" data-nav="play">
+        <img src="./favicon.svg" alt="" />
+        <span>DEAD SIGNAL<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        ${tabs
+          .map(
+            ([id, label]) =>
+              `<button type="button" class="${page === id ? "active" : ""}" data-nav="${id}">${label}</button>`,
+          )
+          .join("")}
+      </nav>
+      <div class="header-actions">
+        <span class="credits-pill">${save.credits.toLocaleString()} CR</span>
+        <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="Toggle sound">${save.settings.sound ? "SFX ON" : "MUTED"}</button>
+        <button type="button" class="icon-btn" data-modal="settings">SETTINGS</button>
+      </div>
+    </header>
+  `;
+}
+
+function renderHome() {
+  const w = weaponById(config.weapon);
+  const s = sectorById(config.sector);
+  const d = diffById(config.difficulty);
+  return `
+    <section class="hero">
+      <div>
+        <div class="eyebrow">SCI-FI SURVIVAL ROGUELITE // LIVE BUILD</div>
+        <h1>DEAD SIGNAL<span class="brand-dot">.</span></h1>
+        <p>Drop into the dark, build something lethal, and survive ten escalating waves across three hostile sectors. All artwork, audio, and progress run locally in your browser.</p>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" data-modal="loadout">DEPLOY →</button>
+          <button type="button" class="btn-secondary" data-nav="armory">ARMORY</button>
+          <button type="button" class="btn-secondary" data-modal="howto">CONTROLS</button>
+        </div>
+      </div>
+      <div class="hero-card">
+        <h3>CURRENT LOADOUT</h3>
+        <div class="kv-grid">
+          <div class="kv-row"><span>WEAPON</span><strong>${esc(w.name)} (${esc(w.designation)})</strong></div>
+          <div class="kv-row"><span>SECTOR</span><strong>${esc(s.number)} · ${esc(s.name)}</strong></div>
+          <div class="kv-row"><span>DIFFICULTY</span><strong>${esc(d.name)} (${d.reward}×)</strong></div>
+          <div class="kv-row"><span>BEST WAVE</span><strong>${save.bestWave} / 10</strong></div>
+          <div class="kv-row"><span>BEST SCORE</span><strong>${save.bestScore.toLocaleString()}</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>Sectors</h2>
+      <p>Select your drop zone before deploying.</p>
+    </div>
+    <div class="card-grid">
+      ${SECTORS.map(
+        (sec) => `
+        <article class="panel ${config.sector === sec.id ? "selected" : ""}">
+          <div class="panel-top">
+            <span class="tag">SECTOR ${esc(sec.number)}</span>
+            <span class="tag" style="color:${esc(sec.color)}">${config.sector === sec.id ? "ACTIVE" : "AVAILABLE"}</span>
+          </div>
+          <h3>${esc(sec.name)}</h3>
+          <p>${esc(sec.description)}</p>
+          <div class="btn-row">
+            <button type="button" class="btn-secondary" data-sector="${esc(sec.id)}">${config.sector === sec.id ? "SELECTED" : "SELECT"}</button>
+          </div>
+        </article>
+      `,
+      ).join("")}
+    </div>
+  `;
+}
+
+function renderArmory() {
+  return `
+    <div class="section-head">
+      <h2>Armory</h2>
+      <p>${save.unlockedWeapons.length} / ${WEAPONS.length} weapons unlocked · ${save.credits.toLocaleString()} CR available</p>
+    </div>
+    <div class="card-grid">
+      ${WEAPONS.map((w) => {
+        const unlocked = save.unlockedWeapons.includes(w.id);
+        const equipped = config.weapon === w.id;
+        return `
+          <article class="panel ${equipped ? "selected" : ""}">
+            <div class="panel-top">
+              <span class="tag">${esc(w.designation)} · ${esc(w.type)}</span>
+              <span class="tag" style="color:${esc(w.color)}">${equipped ? "EQUIPPED" : unlocked ? "UNLOCKED" : `${w.cost} CR`}</span>
+            </div>
+            <h3>${esc(w.name)}</h3>
+            <p>${esc(w.description)}</p>
+            <div class="stat-bars">
+              <div class="stat-bar"><span>POWER</span><div class="bar-track"><div class="bar-fill" style="width:${w.stats[0]}%;background:${esc(w.color)}"></div></div></div>
+              <div class="stat-bar"><span>ROF</span><div class="bar-track"><div class="bar-fill" style="width:${w.stats[1]}%;background:${esc(w.color)}"></div></div></div>
+              <div class="stat-bar"><span>RANGE</span><div class="bar-track"><div class="bar-fill" style="width:${w.stats[2]}%;background:${esc(w.color)}"></div></div></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="${equipped ? "btn-secondary" : "btn-primary"}" data-weapon-action="${esc(w.id)}">
+                ${equipped ? "EQUIPPED" : unlocked ? "EQUIP" : `UNLOCK (${w.cost} CR)`}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function renderGuide() {
+  return `
+    <div class="section-head">
+      <h2>Field Guide</h2>
+      <p>Six hostile archetypes encountered across waves 1–10.</p>
+    </div>
+    <div class="card-grid">
+      ${ENEMIES.map(
+        (e) => `
+        <article class="panel">
+          <div class="panel-top">
+            <span class="tag">${esc(e.label)}</span>
+            <span class="tag" style="color:${esc(e.color)}">THREAT ${"★".repeat(e.threat)}</span>
+          </div>
+          <h3>${esc(e.name)}</h3>
+          <p>${esc(e.description)}</p>
+          <p style="color:${esc(e.color)};font-family:var(--mono);font-size:11px">TIP: ${esc(e.tip)}</p>
+        </article>
+      `,
+      ).join("")}
+    </div>
+  `;
+}
+
+function renderRecords() {
+  return `
+    <div class="section-head">
+      <h2>Records &amp; Achievements</h2>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" data-action="export">EXPORT JSON</button>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><span>TOTAL RUNS</span><b>${save.totalRuns}</b></div>
+      <div class="stat-box"><span>VICTORIES</span><b>${save.victories}</b></div>
+      <div class="stat-box"><span>TOTAL KILLS</span><b>${save.totalKills.toLocaleString()}</b></div>
+      <div class="stat-box"><span>BEST WAVE</span><b>${save.bestWave}</b></div>
+      <div class="stat-box"><span>BEST SCORE</span><b>${save.bestScore.toLocaleString()}</b></div>
+      <div class="stat-box"><span>TIME IN FIELD</span><b>${formatTime(save.totalTime)}</b></div>
+    </div>
+
+    <div class="section-head">
+      <h2>Achievements</h2>
+      <p>${unlockedSet.size} / ${ACHIEVEMENTS.length} unlocked</p>
+    </div>
+    <div class="card-grid">
+      ${ACHIEVEMENTS.map((a) => {
+        const done = unlockedSet.has(a.id);
+        return `
+          <article class="panel ${done ? "selected" : ""}">
+            <div class="panel-top">
+              <span class="tag">${done ? "UNLOCKED" : "LOCKED"}</span>
+            </div>
+            <h3>${esc(a.name)}</h3>
+            <p>${esc(a.description)}</p>
+          </article>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="section-head">
+      <h2>Recent Runs</h2>
+      <p>Showing last ${save.records.length} stored runs.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Result</th><th>Sector</th><th>Weapon</th><th>Difficulty</th><th>Wave</th><th>Kills</th><th>Score</th><th>Credits</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          ${
+            save.records.length
+              ? save.records
+                  .map(
+                    (r) => `
+                <tr>
+                  <td style="color:${r.victory ? "var(--accent)" : "var(--danger)"}">${r.victory ? "VICTORY" : "KIA"}</td>
+                  <td>${esc(sectorById(r.sector).name)}</td>
+                  <td>${esc(weaponById(r.weapon).name)}</td>
+                  <td>${esc(diffById(r.difficulty).name)}</td>
+                  <td>${r.wave}</td>
+                  <td>${r.kills}</td>
+                  <td>${r.score.toLocaleString()}</td>
+                  <td>+${r.credits}</td>
+                  <td>${formatTime(r.time)}</td>
+                </tr>`,
+                  )
+                  .join("")
+              : `<tr><td colspan="9" style="color:var(--muted)">No runs logged yet. Deploy to start tracking.</td></tr>`
+          }
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderModal() {
+  if (!modal) return "";
+  if (modal === "loadout") {
+    return `
+      <div class="modal-backdrop" data-close-backdrop>
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Deploy Loadout">
+          <div class="modal-head">
+            <h2>Deploy Loadout</h2>
+            <button type="button" class="icon-btn" data-action="close-modal">ESC</button>
+          </div>
+          <div class="eyebrow">WEAPON</div>
+          <div class="option-row">
+            ${WEAPONS.map((w) => {
+              const unlocked = save.unlockedWeapons.includes(w.id);
+              return `<button type="button" class="option-btn ${config.weapon === w.id ? "active" : ""}" data-pick-weapon="${esc(w.id)}" ${unlocked ? "" : "disabled"}>
+                <strong>${esc(w.name)}</strong>
+                <small>${unlocked ? esc(w.type) : `Locked · ${w.cost} CR`}</small>
+              </button>`;
+            }).join("")}
+          </div>
+          <div class="eyebrow">SECTOR</div>
+          <div class="option-row">
+            ${SECTORS.map(
+              (s) => `<button type="button" class="option-btn ${config.sector === s.id ? "active" : ""}" data-pick-sector="${esc(s.id)}">
+                <strong>${esc(s.number)} · ${esc(s.name)}</strong>
+                <small>${esc(s.subtitle)}</small>
+              </button>`,
+            ).join("")}
+          </div>
+          <div class="eyebrow">DIFFICULTY</div>
+          <div class="option-row">
+            ${DIFFICULTIES.map(
+              (d) => `<button type="button" class="option-btn ${config.difficulty === d.id ? "active" : ""}" data-pick-diff="${esc(d.id)}">
+                <strong>${esc(d.name)}</strong>
+                <small>${d.reward}× rewards</small>
+              </button>`,
+            ).join("")}
+          </div>
+          <div class="btn-row" style="justify-content:flex-end;margin-top:18px">
+            <button type="button" class="btn-secondary" data-action="close-modal">CANCEL</button>
+            <button type="button" class="btn-primary" data-action="start-run">DROP IN →</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (modal === "howto") {
+    return `
+      <div class="modal-backdrop" data-close-backdrop>
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Controls">
+          <div class="modal-head">
+            <h2>Controls</h2>
+            <button type="button" class="icon-btn" data-action="close-modal">ESC</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><td>Move</td><td><strong>WASD</strong> or <strong>Arrow keys</strong> (touch joystick on mobile)</td></tr>
+                <tr><td>Fire</td><td>Automatic targeting</td></tr>
+                <tr><td>Manual aim</td><td>Hold left mouse button</td></tr>
+                <tr><td>Blink dash</td><td><strong>Space</strong> or right mouse button</td></tr>
+                <tr><td>Shock pulse</td><td><strong>E</strong> or <strong>Q</strong></td></tr>
+                <tr><td>Pause</td><td><strong>Escape</strong> or <strong>P</strong></td></tr>
+                <tr><td>Select upgrade</td><td><strong>1</strong>, <strong>2</strong>, or <strong>3</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="btn-row" style="justify-content:flex-end;margin-top:16px">
+            <button type="button" class="btn-primary" data-modal="loadout">READY TO DEPLOY →</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (modal === "settings") {
+    const st = save.settings;
+    return `
+      <div class="modal-backdrop" data-close-backdrop>
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Settings">
+          <div class="modal-head">
+            <h2>Settings</h2>
+            <button type="button" class="icon-btn" data-action="close-modal">ESC</button>
+          </div>
+          <div class="setting-row"><span>Sound effects</span><input type="checkbox" data-setting="sound" ${st.sound ? "checked" : ""} /></div>
+          <div class="setting-row"><span>Master volume (${Math.round(st.volume * 100)}%)</span><input type="range" min="0" max="1" step="0.05" data-setting="volume" value="${st.volume}" /></div>
+          <div class="setting-row"><label for="visibilitySetting">Arena visibility <strong data-visibility-label>${Math.round(st.visibility * 100)}%</strong></label><input id="visibilitySetting" type="range" min="0" max="1" step="0.05" data-setting="visibility" value="${st.visibility}" /></div>
+          <p style="color:var(--muted);font-size:13px">Raise visibility to brighten floors, walls and edges and reduce darkness. You can also adjust it while paused.</p>
+          <div class="setting-row"><span>Screen shake</span><input type="checkbox" data-setting="screenShake" ${st.screenShake ? "checked" : ""} /></div>
+          <div class="setting-row"><span>Full particles</span><input type="checkbox" data-setting="particles" ${st.particles ? "checked" : ""} /></div>
+          <div class="setting-row"><span>Damage numbers</span><input type="checkbox" data-setting="damageNumbers" ${st.damageNumbers ? "checked" : ""} /></div>
+          <div class="btn-row" style="justify-content:space-between;margin-top:18px">
+            <button type="button" class="btn-danger" data-action="reset-save">RESET PROGRESS</button>
+            <button type="button" class="btn-primary" data-action="close-modal">DONE</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return "";
+}
+
+function render() {
+  let content = "";
+  if (page === "play") content = renderHome();
+  else if (page === "armory") content = renderArmory();
+  else if (page === "field-guide") content = renderGuide();
+  else content = renderRecords();
+
+  root.innerHTML = `
+    ${renderOrbitStrip()}
+    ${renderHeader()}
+    <main>${content}</main>
+    ${renderModal()}
+  `;
+  renderToast();
+}
+
+function renderGame() {
+  root.innerHTML = `
+    <div class="game-shell" id="gameShell">
+      <canvas class="game-canvas" id="gameCanvas"></canvas>
+      <div class="hud-top">
+        <div class="hud-card">
+          <div class="hud-mono" id="hudHpLabel">HP 100 / 100</div>
+          <div class="hud-meter"><i id="hudHpBar" style="width:100%;background:#bae2a3"></i></div>
+          <div class="hud-mono" style="margin-top:5px" id="hudXpLabel">LVL 1 · XP 0 / 14</div>
+          <div class="hud-meter"><i id="hudXpBar" style="width:0%;background:#d5f478"></i></div>
+        </div>
+        <div class="hud-center">
+          <div class="hud-wave" id="hudWave">WAVE 01</div>
+          <div class="hud-mono" id="hudMeta">00:00 · 0 KILLS · 0 PTS</div>
+          <div class="boss-bar" id="bossBar" hidden>
+            <strong id="bossName">THE WARDEN</strong>
+            <div class="hud-meter" style="width:100%"><i id="bossFill" style="width:100%;background:#f07865"></i></div>
+          </div>
+        </div>
+        <div class="hud-card" style="display:flex;gap:8px">
+          <button type="button" class="icon-btn" id="btnPause">PAUSE</button>
+          <button type="button" class="icon-btn" id="btnArenaLight" aria-label="Adjust arena visibility">LIGHT ${Math.round(save.settings.visibility*100)}%</button>
+        </div>
+      </div>
+      <div class="announcement" id="hudAnnounce" hidden></div>
+      <div class="hud-bottom">
+        <div class="joystick" id="joystick"><div class="joystick-knob" id="joystickKnob"></div></div>
+        <div class="ability-row">
+          <button type="button" class="ability-btn ready" id="btnDash"><b>DASH</b><span id="dashMeta">SPACE · READY</span></button>
+          <button type="button" class="ability-btn ready" id="btnPulse"><b>PULSE</b><span id="pulseMeta">E · READY</span></button>
+        </div>
+      </div>
+      <div class="overlay-panel" id="gameOverlay" hidden></div>
+    </div>
+  `;
+
+  const canvas = document.getElementById("gameCanvas");
+  const hpLabel = document.getElementById("hudHpLabel");
+  const hpBar = document.getElementById("hudHpBar");
+  const xpLabel = document.getElementById("hudXpLabel");
+  const xpBar = document.getElementById("hudXpBar");
+  const waveEl = document.getElementById("hudWave");
+  const metaEl = document.getElementById("hudMeta");
+  const bossBar = document.getElementById("bossBar");
+  const bossName = document.getElementById("bossName");
+  const bossFill = document.getElementById("bossFill");
+  const annEl = document.getElementById("hudAnnounce");
+  const btnDash = document.getElementById("btnDash");
+  const dashMeta = document.getElementById("dashMeta");
+  const btnPulse = document.getElementById("btnPulse");
+  const pulseMeta = document.getElementById("pulseMeta");
+  const overlay = document.getElementById("gameOverlay");
+
+  let lastStatus = "";
+  let lastChoiceKey = "";
+
+  const updateHud = (snap) => {
+    hpLabel.textContent = `HP ${Math.ceil(snap.hp)} / ${Math.ceil(snap.maxHp)}`;
+    hpBar.style.width = `${Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100))}%`;
+    xpLabel.textContent = `LVL ${snap.level} · XP ${Math.floor(snap.xp)} / ${snap.xpNeed}`;
+    xpBar.style.width = `${Math.max(0, Math.min(100, (snap.xp / snap.xpNeed) * 100))}%`;
+    waveEl.textContent = `WAVE ${String(snap.wave).padStart(2, "0")}`;
+    metaEl.textContent = `${formatTime(snap.time)} · ${snap.kills} KILLS · ${snap.score.toLocaleString()} PTS`;
+    if (snap.boss) {
+      bossBar.hidden = false;
+      bossName.textContent = snap.boss.name;
+      bossFill.style.width = `${Math.max(0, Math.min(100, (snap.boss.hp / snap.boss.maxHp) * 100))}%`;
+    } else {
+      bossBar.hidden = true;
+    }
+    if (snap.announcement) {
+      annEl.hidden = false;
+      annEl.textContent = snap.announcement;
+    } else {
+      annEl.hidden = true;
+    }
+    btnDash.classList.toggle("ready", snap.dash <= 0);
+    dashMeta.textContent = snap.dash <= 0 ? "SPACE · READY" : `${snap.dash.toFixed(1)}s`;
+    btnPulse.classList.toggle("ready", snap.nova <= 0);
+    pulseMeta.textContent = snap.nova <= 0 ? "E · READY" : `${snap.nova.toFixed(1)}s`;
+
+    const choiceKey = snap.choices.map((c) => c.id).join(",");
+    if (snap.status !== lastStatus || choiceKey !== lastChoiceKey) {
+      lastStatus = snap.status;
+      lastChoiceKey = choiceKey;
+      if (snap.status === "running") {
+        overlay.hidden = true;
+        overlay.innerHTML = "";
+      } else if (snap.status === "paused") {
+        overlay.hidden = false;
+        overlay.innerHTML = `
+          <div class="overlay-box">
+            <h2>Paused</h2>
+            <p style="color:var(--muted)">Wave ${snap.wave} · ${snap.kills} kills · ${snap.score.toLocaleString()} pts</p>
+            <div class="setting-row"><label for="pausedVisibility">Arena visibility <strong data-visibility-label>${Math.round(save.settings.visibility*100)}%</strong></label><input type="range" id="pausedVisibility" min="0" max="1" step="0.05" data-setting="visibility" value="${save.settings.visibility}"></div>
+            <div class="btn-row" style="margin-top:16px">
+              <button type="button" class="btn-primary" id="ovResume">RESUME</button>
+              <button type="button" class="btn-danger" id="ovQuit">ABANDON &amp; SAVE</button>
+            </div>
+          </div>`;
+        document.getElementById("ovResume").onclick = () => engine?.resume();
+        document.getElementById("ovQuit").onclick = () => engine?.abandon();
+      } else if (snap.status === "upgrade") {
+        overlay.hidden = false;
+        overlay.innerHTML = `
+          <div class="overlay-box">
+            <div class="eyebrow">LEVEL ${snap.level} // SELECT UPGRADE (1–3)</div>
+            <h2>Evolve Your Build</h2>
+            <div class="upgrade-grid">
+              ${snap.choices
+                .map(
+                  (u, idx) => `
+                <button type="button" class="upgrade-card ${esc(u.rarity)}" data-upg="${esc(u.id)}">
+                  <span class="tag">${idx + 1} · ${esc(u.rarity)}</span>
+                  <h3>${esc(u.name)}</h3>
+                  <p>${esc(u.description)}</p>
+                </button>`,
+                )
+                .join("")}
+            </div>
+          </div>`;
+        overlay.querySelectorAll("[data-upg]").forEach((btn) => {
+          btn.onclick = () => engine?.selectUpgrade(btn.dataset.upg);
+        });
+      } else if (snap.status === "gameover" || snap.status === "victory") {
+        const rec = gameResult || {
+          score: snap.score,
+          credits: 0,
+          wave: snap.wave,
+          kills: snap.kills,
+          time: snap.time,
+          victory: snap.status === "victory",
+        };
+        overlay.hidden = false;
+        overlay.innerHTML = `
+          <div class="overlay-box">
+            <div class="eyebrow" style="color:${rec.victory ? "var(--accent)" : "var(--danger)"}">${rec.victory ? "EXTRACTION COMPLETE" : "SIGNAL LOST"}</div>
+            <h2>${rec.victory ? "Victory" : "Run Over"}</h2>
+            <div class="stats-row" style="margin-top:16px">
+              <div class="stat-box"><span>SCORE</span><b>${rec.score.toLocaleString()}</b></div>
+              <div class="stat-box"><span>CREDITS</span><b>+${rec.credits}</b></div>
+              <div class="stat-box"><span>WAVE</span><b>${rec.wave} / 10</b></div>
+              <div class="stat-box"><span>KILLS</span><b>${rec.kills}</b></div>
+              <div class="stat-box"><span>TIME</span><b>${formatTime(rec.time)}</b></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" id="ovReplay">DEPLOY AGAIN</button>
+              <button type="button" class="btn-secondary" id="ovMenu">COMMAND CENTER</button>
+            </div>
+          </div>`;
+        document.getElementById("ovReplay").onclick = () => startRun();
+        document.getElementById("ovMenu").onclick = () => exitRun();
+      }
+    }
+  };
+
+  engine = new GameEngine(canvas, { ...config }, { ...save.settings }, updateHud, onRunEnd);
+
+  document.getElementById("btnPause").onclick = () => engine?.togglePause();
+  document.getElementById("btnArenaLight").onclick = () => {
+    if (!engine) return;
+    const levels=[0.55,0.75,0.85,1];
+    save.settings.visibility=levels.find(v=>v>save.settings.visibility+0.01)??levels[0];
+    persistSave();engine.updateSettings(save.settings);
+    document.getElementById("btnArenaLight").textContent="LIGHT "+Math.round(save.settings.visibility*100)+"%";
+    const slider=document.getElementById("pausedVisibility");if(slider)slider.value=save.settings.visibility;
+    root.querySelectorAll("[data-visibility-label]").forEach(n=>n.textContent=Math.round(save.settings.visibility*100)+"%");
+  };
+  btnDash.onclick = () => engine?.dash();
+  btnPulse.onclick = () => engine?.pulse();
+
+  // Touch joystick
+  const joy = document.getElementById("joystick");
+  const knob = document.getElementById("joystickKnob");
+  let origin = { x: 0, y: 0 };
+  const moveJoy = (e) => {
+    const dx = e.clientX - origin.x;
+    const dy = e.clientY - origin.y;
+    const len = Math.hypot(dx, dy);
+    const max = 38;
+    const clamped = Math.min(len, max);
+    const nx = len > 0 ? (dx / len) * clamped : 0;
+    const ny = len > 0 ? (dy / len) * clamped : 0;
+    knob.style.transform = `translate(${nx}px, ${ny}px)`;
+    if (engine) engine.joystick = { x: nx / max, y: ny / max };
+  };
+  const endJoy = () => {
+    knob.style.transform = "translate(0, 0)";
+    if (engine) engine.joystick = { x: 0, y: 0 };
+  };
+  joy.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    joy.setPointerCapture(e.pointerId);
+    const rect = joy.getBoundingClientRect();
+    origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    moveJoy(e);
+  });
+  joy.addEventListener("pointermove", (e) => {
+    if (joy.hasPointerCapture(e.pointerId)) moveJoy(e);
+  });
+  joy.addEventListener("pointerup", endJoy);
+  joy.addEventListener("pointercancel", endJoy);
+}
+
+// Event delegation for command center UI
+root.addEventListener("click", (e) => {
+  const target = e.target;
+  if (!(target instanceof Element)) return;
+
+  if (target.hasAttribute("data-close-backdrop")) {
+    modal = null;
+    render();
+    return;
+  }
+  const navBtn = target.closest("[data-nav]");
+  if (navBtn) {
+    e.preventDefault();
+    navigate(navBtn.dataset.nav);
+    return;
+  }
+  const modalBtn = target.closest("[data-modal]");
+  if (modalBtn) {
+    modal = modalBtn.dataset.modal;
+    render();
+    return;
+  }
+  const sectorBtn = target.closest("[data-sector]");
+  if (sectorBtn) {
+    config = { ...config, sector: sectorBtn.dataset.sector };
+    persistConfig();
+    render();
+    return;
+  }
+  const weaponBtn = target.closest("[data-weapon-action]");
+  if (weaponBtn) {
+    unlockOrEquip(weaponBtn.dataset.weaponAction);
+    return;
+  }
+  const pickW = target.closest("[data-pick-weapon]");
+  if (pickW && !pickW.hasAttribute("disabled")) {
+    config = { ...config, weapon: pickW.dataset.pickWeapon };
+    persistConfig();
+    render();
+    return;
+  }
+  const pickS = target.closest("[data-pick-sector]");
+  if (pickS) {
+    config = { ...config, sector: pickS.dataset.pickSector };
+    persistConfig();
+    render();
+    return;
+  }
+  const pickD = target.closest("[data-pick-diff]");
+  if (pickD) {
+    config = { ...config, difficulty: pickD.dataset.pickDiff };
+    persistConfig();
+    render();
+    return;
+  }
+  const actBtn = target.closest("[data-action]");
+  if (!actBtn) return;
+  const act = actBtn.dataset.action;
+  if (act === "close-modal") {
+    modal = null;
+    render();
+  } else if (act === "start-run") {
+    startRun();
+  } else if (act === "toggle-sound") {
+    save = { ...save, settings: { ...save.settings, sound: !save.settings.sound } };
+    persistSave();
+    render();
+  } else if (act === "export") {
+    exportSave();
+  } else if (act === "reset-save") {
+    if (window.confirm("Reset all DEAD SIGNAL credits, unlocks, and run records?")) {
+      save = {
+        ...DEFAULT_SAVE,
+        settings: { ...save.settings },
+        records: [],
+        unlockedWeapons: [...DEFAULT_SAVE.unlockedWeapons],
+      };
+      config = { ...DEFAULT_CONFIG };
+      persistSave();
+      persistConfig();
+      unlockedSet = new Set();
+      modal = null;
+      showToast("PROGRESS RESET.");
+      render();
+    }
+  } else if (act === "orbit-profile") {
+    window.NexusAccount?.show?.();
+  }
+});
+
+root.addEventListener("input", (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement)) return;
+  const key = el.dataset.setting;
+  if (!key) return;
+  const val = el.type === "checkbox" ? el.checked : Number(el.value);
+  save = { ...save, settings: { ...save.settings, [key]: val } };
+  persistSave();
+  if (engine) engine.updateSettings(save.settings);
+  if (key === "visibility"){
+    root.querySelectorAll("[data-visibility-label]").forEach(n=>n.textContent=Math.round(val*100)+"%");
+    const light=document.getElementById("btnArenaLight");if(light)light.textContent="LIGHT "+Math.round(val*100)+"%";
+  }
+  if (key === "volume" && !engine) render();
+});
+
+window.addEventListener("hashchange", () => {
+  if (!engine) {
+    page = getPage();
+    render();
+  }
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && modal && !engine) {
+    modal = null;
+    render();
+  }
+});
+
+window.nexusOnProfileOpen=()=>engine?.pause();
+window.nexusBeforeAccountSwitch=()=>{if(engine&&["running","paused","upgrade"].includes(engine.status))throw Error("Finish or abandon and save this run before switching profiles.");};
+render();

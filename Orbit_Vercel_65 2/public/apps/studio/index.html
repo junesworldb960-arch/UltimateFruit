@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../../account.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Orbit Studio — Beat Sequencer &amp; Pixel Art</title>
+<style>
+  :root{--bg:#0d1424;--panel:#151f33;--panel2:#1b2842;--border:rgba(130,158,204,.28);--accent:#76efc4;--accent2:#c2f987;--text:#f1f6ff;--muted:#9eb0cf}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at top,#182848,#0d1424 62%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif;min-height:100vh}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;background:rgba(15,23,40,.92);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand strong{font-size:16px;color:#fff;letter-spacing:.04em}
+  .btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:8px 13px;border-radius:10px;font:650 13px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#0f222a}
+  .btn.active{background:rgba(118,239,196,.2);border-color:var(--accent);color:var(--accent2)}
+  main{max-width:1120px;margin:0 auto;padding:18px;display:grid;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 18px 46px rgba(0,0,0,.35)}
+  .card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .card-head h2{margin:0;font-size:18px;color:#fff}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  label.slider{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--panel2);padding:6px 11px;border-radius:10px;border:1px solid var(--border)}
+  label.slider input{accent-color:var(--accent)}
+  .seq-wrap{overflow-x:auto;padding-bottom:6px}
+  .seq-row{display:grid;grid-template-columns:92px repeat(16,minmax(28px,1fr));gap:5px;align-items:center;margin-bottom:6px;min-width:640px}
+  .seq-label{font:700 12px ui-monospace,monospace;color:var(--accent2);padding-right:6px;white-space:nowrap}
+  .step{height:34px;border-radius:7px;border:1px solid rgba(130,158,204,.25);background:#0c1322;cursor:pointer;transition:transform .08s,background .1s}
+  .step.beat{border-color:rgba(118,239,196,.38)}
+  .step.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:#fff}
+  .step.now{outline:2px solid #fff;outline-offset:1px}
+  .pixel-layout{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:18px;align-items:start}
+  @media(max-width:760px){.pixel-layout{grid-template-columns:1fr}}
+  #pxCanvas{width:100%;aspect-ratio:1/1;border-radius:12px;border:1px solid var(--border);background:#0c1322;cursor:crosshair;touch-action:none;image-rendering:pixelated}
+  .palette{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .swatch{width:28px;height:28px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+  .swatch.active{border-color:#fff;transform:scale(1.1)}
+  .status{font-size:12.5px;color:var(--muted);margin-top:8px}
+</style>
+<script src="../../orbit-quality.js" defer></script></head>
+<body>
+<header>
+  <div class="brand">
+    <a class="btn" href="../../index.html">← Nexus</a>
+    <strong>🎹 Orbit Studio</strong>
+  </div>
+  <div class="controls" style="margin:0">
+    <span style="font-size:12px;color:var(--muted)">16-Step Synth Sequencer + 16×16 Pixel Art Studio</span>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <div class="card-head">
+      <h2>16-Step Beat Sequencer</h2>
+      <div class="controls" style="margin:0">
+        <button class="btn primary" id="seqPlay">▶ Play</button>
+        <button class="btn" id="seqStop">■ Stop</button>
+        <button class="btn" id="seqRand">Random</button>
+        <button class="btn" id="seqClear">Clear</button>
+        <button class="btn" data-preset="house">House</button>
+        <button class="btn" data-preset="trap">Trap</button>
+        <button class="btn" data-preset="retro">8-Bit</button>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="slider">BPM <strong id="bpmVal" style="color:#fff">120</strong> <input id="bpm" type="range" min="60" max="180" value="120"></label>
+      <label class="slider">Swing <strong id="swingVal" style="color:#fff">0%</strong> <input id="swing" type="range" min="0" max="45" value="0"></label>
+    </div>
+    <div class="seq-wrap" id="seqGrid"></div>
+    <div class="status" id="seqStatus">Press Play to hear the live Web Audio synthesizer (zero audio files). Pattern auto-saves in your browser.</div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>16×16 Pixel Art Studio</h2>
+      <div class="controls" style="margin:0">
+        <button class="btn active" id="toolDraw">Pencil</button>
+        <button class="btn" id="toolErase">Eraser</button>
+        <button class="btn" id="toolFill">Fill</button>
+        <button class="btn" id="toolMirror">Mirror X: Off</button>
+        <button class="btn" id="toolGrid">Grid: On</button>
+        <button class="btn" id="pxUndo">Undo</button>
+        <button class="btn" id="pxClear">Clear</button>
+        <button class="btn primary" id="pxExport">Export PNG</button>
+      </div>
+    </div>
+    <div class="pixel-layout">
+      <canvas id="pxCanvas" width="320" height="320"></canvas>
+      <div>
+        <div class="palette" id="palette"></div>
+        <label class="slider" style="margin-bottom:10px">Custom color <input type="color" id="customColor" value="#76efc4"></label>
+        <p class="status">Draw directly on the canvas (mouse or touch). Turn on <strong>Mirror X</strong> for instant spaceship, avatar, or mob sprites. Artwork auto-saves automatically.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const TRACKS = ['Kick', 'Snare', 'Hi-Hat', 'Clap', 'Bass'];
+  const SEQ_KEY = 'orbit.studio.seq.v1';
+  const PX_KEY = 'orbit.studio.px.v1';
+  const emptyPattern = () => TRACKS.map(() => Array(16).fill(0));
+  let pattern = (() => {
+    try { const p = JSON.parse(window.OrbitStorage.getItem(SEQ_KEY)); if (Array.isArray(p) && p.length === 5) return p; } catch {}
+    return [
+      [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
+      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+      [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],
+      [0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0],
+      [1,0,0,1,0,0,1,0,1,0,0,0,1,0,1,0]
+    ];
+  })();
+  const PRESETS = {
+    house: [[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,1,0,0,1,0,0,1,0,0,1,0,1,0]],
+    trap: [[1,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0],[1,0,0,1,0,0,0,0,1,0,1,0,0,0,0,0]],
+    retro: [[1,0,1,0,1,0,1,0,1,0,1,0,1,0,0,0],[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],[1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1],[0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0],[1,0,0,1,0,1,0,1,1,0,0,1,0,1,1,0]]
+  };
+
+  let ac = null, playing = false, stepIdx = 0, timerId = null;
+  const saveSeq = () => { try { window.OrbitStorage.setItem(SEQ_KEY, JSON.stringify(pattern)); } catch {} };
+  const ensureAudio = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); };
+
+  function trigger(track, time) {
+    const t = time;
+    if (track === 0) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+      g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.17);
+    } else if (track === 1 || track === 2 || track === 3) {
+      const len = track === 2 ? 0.05 : track === 3 ? 0.12 : 0.11;
+      const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate);
+      const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = buf;
+      const f = ac.createBiquadFilter(); f.type = track === 2 ? 'highpass' : 'bandpass'; f.frequency.value = track === 2 ? 6800 : track === 3 ? 1900 : 1200;
+      const g = ac.createGain(); g.gain.setValueAtTime(track === 2 ? 0.18 : 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t);
+    } else {
+      const notes = [55, 65.41, 73.42, 82.41, 98];
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(notes[stepIdx % notes.length], t);
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.2);
+    }
+  }
+
+  const seqGrid = document.getElementById('seqGrid');
+  const cellEls = [];
+  function renderSeq() {
+    seqGrid.replaceChildren(); cellEls.length = 0;
+    TRACKS.forEach((name, r) => {
+      const row = document.createElement('div'); row.className = 'seq-row';
+      const lbl = document.createElement('div'); lbl.className = 'seq-label'; lbl.textContent = name; row.appendChild(lbl);
+      const rowEls = [];
+      for (let c = 0; c < 16; c++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'step' + (c % 4 === 0 ? ' beat' : '') + (pattern[r][c] ? ' on' : '');
+        b.addEventListener('click', () => {
+          pattern[r][c] = pattern[r][c] ? 0 : 1;
+          b.classList.toggle('on', !!pattern[r][c]);
+          if (pattern[r][c]) { ensureAudio(); trigger(r, ac.currentTime); }
+          saveSeq();
+        });
+        rowEls.push(b); row.appendChild(b);
+      }
+      cellEls.push(rowEls); seqGrid.appendChild(row);
+    });
+  }
+  function highlight(col) {
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 16; c++) cellEls[r][c].classList.toggle('now', c === col);
+  }
+  function tick() {
+    if (!playing) return;
+    ensureAudio();
+    const bpm = Number(document.getElementById('bpm').value);
+    const swing = Number(document.getElementById('swing').value) / 100;
+    const baseMs = (60000 / bpm) / 4;
+    const delay = stepIdx % 2 === 1 ? baseMs * (1 + swing) : baseMs * (1 - swing);
+    highlight(stepIdx);
+    const now = ac.currentTime;
+    for (let r = 0; r < 5; r++) if (pattern[r][stepIdx]) trigger(r, now);
+    stepIdx = (stepIdx + 1) % 16;
+    timerId = setTimeout(tick, Math.max(40, delay));
+  }
+  document.getElementById('seqPlay').addEventListener('click', () => { if (!playing) { playing = true; tick(); } });
+  document.getElementById('seqStop').addEventListener('click', () => { playing = false; clearTimeout(timerId); stepIdx = 0; highlight(-1); });
+  document.getElementById('seqClear').addEventListener('click', () => { pattern = emptyPattern(); saveSeq(); renderSeq(); });
+  document.getElementById('seqRand').addEventListener('click', () => { pattern = TRACKS.map((_, r) => Array.from({ length: 16 }, () => (Math.random() < (r === 2 ? 0.55 : 0.25) ? 1 : 0))); saveSeq(); renderSeq(); });
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => { pattern = PRESETS[btn.dataset.preset].map(r => r.slice()); saveSeq(); renderSeq(); }));
+  document.getElementById('bpm').addEventListener('input', e => { document.getElementById('bpmVal').textContent = e.target.value; });
+  document.getElementById('swing').addEventListener('input', e => { document.getElementById('swingVal').textContent = e.target.value + '%'; });
+  renderSeq();
+
+  // --- 16x16 Pixel Art Studio ---
+  const SIZE = 16, CELL = 20;
+  const cvs = document.getElementById('pxCanvas'), cx = cvs.getContext('2d');
+  const COLORS = ['#76efc4','#c2f987','#62d4ff','#ff96c5','#ffba6b','#ff5c72','#a8b8ff','#ffffff','#94a3b8','#334155','#0c1322','#facc15'];
+  let color = COLORS[0], tool = 'draw', mirror = false, showGrid = true, drawing = false, history = [];
+  let grid = (() => {
+    try { const g = JSON.parse(window.OrbitStorage.getItem(PX_KEY)); if (Array.isArray(g) && g.length === 256) return g; } catch {}
+    return Array(SIZE * SIZE).fill('#0c1322');
+  })();
+  const savePx = () => { try { window.OrbitStorage.setItem(PX_KEY, JSON.stringify(grid)); } catch {} };
+  const pushUndo = () => { history.push(grid.slice()); if (history.length > 25) history.shift(); };
+  function drawPx() {
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      cx.fillStyle = grid[y * SIZE + x];
+      cx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+    if (showGrid) {
+      cx.strokeStyle = 'rgba(255,255,255,0.09)'; cx.lineWidth = 1;
+      for (let i = 0; i <= SIZE; i++) {
+        cx.beginPath(); cx.moveTo(i * CELL, 0); cx.lineTo(i * CELL, SIZE * CELL); cx.stroke();
+        cx.beginPath(); cx.moveTo(0, i * CELL); cx.lineTo(SIZE * CELL, i * CELL); cx.stroke();
+      }
+    }
+  }
+  function flood(x, y, target, fill) {
+    if (target === fill) return;
+    const st = [[x, y]];
+    while (st.length) {
+      const [px, py] = st.pop();
+      if (px < 0 || px >= SIZE || py < 0 || py >= SIZE) continue;
+      const idx = py * SIZE + px;
+      if (grid[idx] !== target) continue;
+      grid[idx] = fill;
+      st.push([px+1,py],[px-1,py],[px,py+1],[px,py-1]);
+    }
+  }
+  function applyAt(e) {
+    const rect = cvs.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) / rect.width) * SIZE);
+    const y = Math.floor(((e.clientY - rect.top) / rect.height) * SIZE);
+    if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) return;
+    if (tool === 'fill') { flood(x, y, grid[y * SIZE + x], color); }
+    else {
+      const c = tool === 'erase' ? '#0c1322' : color;
+      grid[y * SIZE + x] = c;
+      if (mirror) grid[y * SIZE + (SIZE - 1 - x)] = c;
+    }
+    drawPx(); savePx();
+  }
+  cvs.addEventListener('pointerdown', e => { pushUndo(); drawing = true; cvs.setPointerCapture(e.pointerId); applyAt(e); });
+  cvs.addEventListener('pointermove', e => { if (drawing && tool !== 'fill') applyAt(e); });
+  cvs.addEventListener('pointerup', () => { drawing = false; });
+
+  const palEl = document.getElementById('palette');
+  COLORS.forEach((col, i) => {
+    const s = document.createElement('button'); s.type = 'button'; s.className = 'swatch' + (i === 0 ? ' active' : ''); s.style.background = col;
+    s.addEventListener('click', () => {
+      color = col; document.getElementById('customColor').value = col;
+      palEl.querySelectorAll('.swatch').forEach(x => x.classList.remove('active')); s.classList.add('active');
+    });
+    palEl.appendChild(s);
+  });
+  document.getElementById('customColor').addEventListener('input', e => { color = e.target.value; });
+  const setTool = t => {
+    tool = t;
+    ['Draw','Erase','Fill'].forEach(n => document.getElementById('tool' + n).classList.toggle('active', t === n.toLowerCase()));
+  };
+  document.getElementById('toolDraw').addEventListener('click', () => setTool('draw'));
+  document.getElementById('toolErase').addEventListener('click', () => setTool('erase'));
+  document.getElementById('toolFill').addEventListener('click', () => setTool('fill'));
+  document.getElementById('toolMirror').addEventListener('click', e => { mirror = !mirror; e.target.textContent = 'Mirror X: ' + (mirror ? 'On' : 'Off'); e.target.classList.toggle('active', mirror); });
+  document.getElementById('toolGrid').addEventListener('click', e => { showGrid = !showGrid; e.target.textContent = 'Grid: ' + (showGrid ? 'On' : 'Off'); drawPx(); });
+  document.getElementById('pxUndo').addEventListener('click', () => { if (history.length) { grid = history.pop(); drawPx(); savePx(); } });
+  document.getElementById('pxClear').addEventListener('click', () => { pushUndo(); grid = Array(SIZE * SIZE).fill('#0c1322'); drawPx(); savePx(); });
+  document.getElementById('pxExport').addEventListener('click', () => {
+    const exp = document.createElement('canvas'); exp.width = exp.height = 512;
+    const ex = exp.getContext('2d');
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { ex.fillStyle = grid[y * SIZE + x]; ex.fillRect(x * 32, y * 32, 32, 32); }
+    const a = document.createElement('a'); a.href = exp.toDataURL('image/png'); a.download = 'orbit-pixel-art.png'; a.click();
+  });
+  drawPx();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../../../account.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111317">
+<meta name="description" content="Make 24 from four numbers. Play a daily puzzle, race the clock, or hunt for every solution.">
+<title>Twenty Four Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#111317;--surface:#191c20;--raised:#252a2b;--line:#383f3e;--muted:#bcc4bc;--text:#f5f5fb;--mint:#dafa83;--violet:#dbecb8;--bad:#ffb2bc;--radius:20px;font-family:"Avenir Next",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 76% 2%,#202c24 0%,transparent 40%),var(--bg);min-height:100vh}
+button,input,select{font:inherit}
+button,select,input{border:1px solid var(--line);color:inherit;background:#252a2c;border-radius:11px}
+button{cursor:pointer;min-height:43px;padding:8px 13px;font-weight:650}
+button:hover:not(:disabled){border-color:#abbea0;background:#343d35}
+button:disabled{opacity:.43;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button.primary{color:#121b19;background:var(--mint);border-color:var(--mint);font-weight:800}
+button.primary:hover:not(:disabled){background:#d6ffe5}
+[hidden]{display:none!important}
+.shell{max-width:1120px;margin:auto;padding:0 34px 32px}
+header{display:flex;justify-content:space-between;align-items:center;padding:28px 0 21px;border-bottom:1px solid var(--line);gap:16px}
+.brand{display:flex;gap:13px;align-items:center;font-weight:820;letter-spacing:-.03em;font-size:1.24rem}
+.logo{background:var(--mint);color:#152420;border-radius:12px;width:43px;height:43px;display:grid;place-items:center;font-family:ui-monospace,monospace;font-weight:900;letter-spacing:-.1em;font-size:1.25rem;padding-right:2px}
+.top-actions{display:flex;gap:8px}
+.top-actions button{background:#202427}
+.mode-bar{display:flex;gap:7px;overflow-x:auto;margin:33px 0 25px;padding:2px 2px 7px}
+.mode-bar button{white-space:nowrap;background:transparent;color:var(--muted);border-color:transparent}
+.mode-bar button[aria-pressed=true]{color:var(--mint);border-color:#627146;background:#283426}
+.layout{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(240px,1fr);gap:19px;align-items:start}
+.board,.side-card{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);box-shadow:0 14px 36px #090b12aa}
+.board{padding:25px 29px 22px}
+.board-top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.8rem,4vw,2.65rem);line-height:1.08;letter-spacing:-.065em}
+.subtitle{color:var(--muted);margin-top:8px;line-height:1.4;font-size:.94rem}
+.timer-box{text-align:right;white-space:nowrap;align-self:start}
+.timer{font-family:ui-monospace,monospace;font-size:clamp(1.4rem,3vw,1.85rem);font-weight:770;letter-spacing:-.07em;color:var(--mint)}
+.timer.urgent{color:var(--bad)}
+.timer-label,.micro{font-size:.82rem;color:var(--muted);font-weight:650}
+.mode-settings{display:flex;gap:16px;flex-wrap:wrap}.mode-options{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:17px 0 0}
+.mode-options label{font-size:.86rem;color:var(--muted)}
+select,input{padding:7px 9px;min-height:40px}
+select{appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,#bcc4bc 50%),linear-gradient(135deg,#bcc4bc 50%,transparent 50%);background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%;background-size:5px 5px;background-repeat:no-repeat}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-top:20px}
+.tile{position:relative;padding:15px 3px 12px;min-width:0;height:clamp(81px,13vw,128px);display:grid;place-content:center;justify-items:center;gap:6px;background:linear-gradient(158deg,#30372f,#242927);border:1px solid #4b5841;border-radius:15px}
+.tile-value{font-family:ui-monospace,monospace;font-size:clamp(1.55rem,5vw,3.2rem);font-weight:820;line-height:1;letter-spacing:-.12em;padding-right:.12em}
+.tile-value.fraction{font-size:clamp(1rem,3.8vw,2.15rem)}
+.tile small{color:var(--muted);line-height:1}
+.tile.selected{background:#384634;border-color:var(--violet);outline:2px solid var(--violet);outline-offset:-2px}
+.tile.hinted{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+.tile.spent{opacity:1;border:1px dashed #3d4258;background:#151824;color:#6f7893}
+.operators{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:10px}
+.operator{font-size:1.66rem;line-height:1;min-height:50px;background:#222823;color:var(--violet)}
+.operator[aria-pressed=true]{background:var(--violet);color:#18152a;border-color:var(--violet);opacity:1}
+.status{display:flex;align-items:center;min-height:53px;margin-top:8px;color:var(--muted);font-size:.92rem;line-height:1.35}
+.status.good{color:var(--mint)}.status.error{color:var(--bad)}
+.actions{display:flex;gap:7px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.actions .primary{margin-left:auto}
+.side{display:grid;gap:14px}
+.side-card{padding:19px 18px}
+.side-card h2{font-size:1rem;letter-spacing:-.02em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:15px 11px;margin-top:15px}
+.metric{border-left:1px solid var(--line);padding-left:10px}
+.metric strong{display:block;font-family:ui-monospace,monospace;font-size:1.52rem;color:var(--mint);letter-spacing:-.06em}
+.metric span{font-size:.79rem;color:var(--muted)}
+.side-list{display:grid;gap:7px;margin:10px 0 0;padding:0;list-style:none;color:var(--muted);font-size:.88rem;line-height:1.4}
+.expression{font:700 .94rem ui-monospace,monospace;color:var(--violet);overflow-wrap:anywhere}
+.empty{color:var(--muted);font-size:.88rem;margin-top:8px;line-height:1.4}
+footer{font-size:.8rem;color:var(--muted);padding-top:20px;display:flex;gap:12px;flex-wrap:wrap;line-height:1.5}
+kbd{font:600 .76rem ui-monospace,monospace;background:#232738;border:1px solid #444a61;border-radius:5px;color:#ebe8ff;padding:2px 5px;white-space:nowrap}
+dialog{border:1px solid #4b5069;border-radius:19px;background:var(--surface);color:var(--text);width:min(calc(100% - 24px),570px);max-height:86vh;padding:20px 22px;box-shadow:0 20px 80px #080911}
+dialog::backdrop{background:#080a13c9}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.dialog-body{display:grid;gap:13px;color:var(--muted);line-height:1.5}
+.dialog-body h3{color:var(--text);margin:0;font-size:1rem}
+.dialog-body p{font-size:.93rem}
+.dialog-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dialog-row input{flex:1;min-width:120px}
+.results{display:grid;gap:7px;max-height:44vh;overflow:auto}
+.result-row{display:block;padding:8px 10px;background:#252a2c;border-radius:8px}
+.choice-row{display:flex;gap:6px;flex-wrap:wrap}
+.small-button{min-height:36px;font-size:.82rem;padding:5px 8px}
+@media(max-width:780px){.shell{padding:0 18px 24px}.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.board{padding:20px}.mode-bar{margin:22px 0 13px}.tile{height:105px}}
+@media(max-width:450px){.shell{padding:0 11px 22px}header{padding:15px 4px}.brand{font-size:1.01rem;gap:8px}.logo{width:35px;height:35px}.top-actions button{font-size:.8rem;padding:6px 8px;min-height:35px}.board{padding:16px 12px}.tiles,.operators{gap:6px}.tile{height:82px;border-radius:11px}.actions button{font-size:.82rem;padding:6px 8px}.side{gap:7px}.side-card{padding:13px 10px}.mode-bar button{font-size:.86rem;padding:6px 9px}}
+.home-link{display:flex;align-items:center;gap:11px;border:0;padding:0;background:none;white-space:nowrap;color:var(--text)}
+.home-link:hover:not(:disabled){background:transparent;color:var(--mint)}
+header{padding:22px 0 17px}.site-nav{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.site-nav button{background:transparent;border-color:transparent;color:var(--muted);font-weight:700}
+.site-nav button[aria-current=page]{color:var(--mint);background:#252f21;border-color:#414e32}
+.top-actions button{background:transparent}
+.page{padding-top:26px}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;padding:clamp(28px,5vw,59px);border:1px solid #46533b;border-radius:25px;background:radial-gradient(ellipse at 100% 5%,#33482c 0%,transparent 52%),linear-gradient(135deg,#222822,#171e1b);overflow:hidden}
+.hero h1{font-size:clamp(3.2rem,7.4vw,6.65rem);line-height:.88;letter-spacing:-.085em}
+.hero h1 span{display:block;color:var(--mint)}
+.hero p{color:#c9d2c5;margin:20px 0 19px;font-size:1.08rem;line-height:1.5;max-width:37ch}
+.hero-actions,.page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-actions button{padding:10px 17px}
+.hero-demo{width:min(100%,405px);justify-self:center;padding:19px;border-radius:19px;border:1px solid #59684d;background:#171c17;box-shadow:0 20px 38px #101512b0;transform:rotate(2deg)}
+.demo-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px;color:#d0dbca;font-size:.9rem;font-weight:650}
+.demo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.demo-grid span,.mini-tile{background:#30372b;border:1px solid #536044;border-radius:9px;display:grid;place-items:center;font:800 clamp(1rem,3.1vw,2.15rem) ui-monospace,monospace;letter-spacing:-.07em;min-height:65px}
+.demo-grid span:last-child{background:#dafa83;color:#182017;border-color:#dafa83}
+.hero-demo button{width:100%;text-align:left;margin-top:12px;background:#242d22;border-color:#414e3b}
+.section-head{display:flex;gap:10px;align-items:end;justify-content:space-between;margin:25px 0 12px}
+.section-head h2,.page h2{letter-spacing:-.035em}
+.section-head small{color:var(--muted);font-size:.84rem}
+.mode-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mode-card{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:10px;border:1px solid var(--line);padding:14px;background:var(--surface);text-align:left}
+.mode-card span[aria-hidden]{display:grid;place-items:center;background:#2c3528;color:var(--mint);width:37px;height:37px;border:1px solid #48573b;border-radius:9px;font:750 1.15rem ui-monospace,monospace}
+.mode-card span:last-child{min-width:0}
+.mode-card b,.mode-card small{display:block}.mode-card small{font-size:.82rem;color:var(--muted);line-height:1.35;margin-top:4px;font-weight:500}
+.home-foot{padding:19px 0 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+.archive-controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:18px 0 12px}
+.archive-controls label{display:grid;gap:5px;color:var(--muted);font-size:.85rem}
+.archive-controls input{width:min(100%,230px)}
+.archive-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:12px 0 15px}
+.archive-card{display:grid;gap:10px;text-align:left;background:var(--surface);padding:10px}
+.mini-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.mini-tile{font-size:1rem;min-height:35px}
+.archive-card small{color:var(--muted);font-size:.8rem;font-weight:550}
+.archive-detail{min-height:23px;color:var(--muted);font-size:.9rem}
+.progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:18px 0}
+.progress-grid .stats{grid-template-columns:repeat(2,1fr)}
+.progress-grid .side-card{min-width:0}
+:root[data-offline] [data-online-only]{display:none!important}
+@media(max-width:690px){.hero{grid-template-columns:1fr}.hero-demo{justify-self:start;transform:none}.demo-grid span{min-height:49px}.mode-cards,.archive-list{grid-template-columns:repeat(2,1fr)}.site-nav{order:3;width:100%}header{flex-wrap:wrap}.brand{font-size:1.03rem}}
+@media(max-width:410px){.hero{padding:20px}.mode-cards{grid-template-columns:1fr}.progress-grid{grid-template-columns:1fr}.archive-list{grid-template-columns:repeat(2,1fr)}.top-actions{gap:2px}.top-actions button{padding:4px 6px}}
+.account-actions{display:flex;gap:6px;min-inline-size:9rem;justify-content:flex-end}
+.account-actions[data-pending]{visibility:hidden}
+#accountOpen{max-inline-size:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html{scrollbar-gutter:stable}
+@media(max-width:450px){.account-actions{min-inline-size:7rem}}
+.top-actions .account-primary{background:var(--mint);border-color:var(--mint);color:#182017}
+.top-actions .account-primary:hover:not(:disabled){background:#efffc4;color:#182017}
+.feature-card{padding:17px;border:1px solid #536044;background:linear-gradient(125deg,#273127,#191f1c)}
+.vault-card{padding:12px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;display:grid;gap:9px}
+.vault-card .page-actions{gap:5px}
+.vault-card .page-actions button{min-height:36px;padding:5px 9px;font-size:.83rem}
+.vault-card .mini-tile{min-height:42px}
+.vault-card small{color:var(--muted)}
+.vault-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.profile-dialog{width:min(740px,calc(100% - 22px));padding:0}
+.account-layout{display:grid;grid-template-columns:1fr 1.2fr}
+.account-art{display:grid;align-content:center;gap:17px;padding:26px;color:#122016;background:linear-gradient(155deg,#c2f987,#f2ffa5);min-height:340px}
+.account-art strong{font-size:clamp(2.5rem,7vw,5rem);line-height:.88;letter-spacing:-.085em}
+.account-art p{font-weight:650;line-height:1.45}
+.account-motif{display:flex;gap:6px;flex-wrap:wrap}
+.account-motif span{display:grid;place-items:center;border:1px solid #5f774c;border-radius:8px;width:41px;height:41px;font:800 1.02rem ui-monospace,monospace}
+.account-body{padding:22px 23px;display:grid;gap:13px;align-content:center}
+.account-body .dialog-head{margin-bottom:0}
+.account-body form{display:grid;gap:10px}
+.account-body form label{display:grid;gap:4px;color:var(--muted);font-size:.91rem}
+.account-body input{width:100%}
+.account-body .account-buttons{display:flex;gap:6px}
+.account-buttons button[aria-pressed=true]{background:#33482f;border-color:#829965;color:#e4ffc1}
+.account-message{color:var(--bad);font-size:.9rem;line-height:1.4;min-height:20px}
+.account-note{color:var(--muted);font-size:.85rem;line-height:1.4}
+.google-auth-box{display:grid;gap:8px}.google-btn-host{display:flex;justify-content:center;min-height:0}.google-btn-host:empty{display:none}
+.google-fallback-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:42px;padding:8px 14px;border-radius:9px;border:1px solid #d5dbe4;background:#fff;color:#1f2937;font:650 .93rem/1.2 system-ui,-apple-system,sans-serif;cursor:pointer}
+.google-fallback-btn svg{flex:none;width:18px;height:18px}
+.google-auth-status{font-size:.84rem;line-height:1.38;color:var(--muted);margin:0}.google-auth-status:empty{display:none}.google-auth-status.is-error{color:var(--bad)}
+.google-setup{border:1px solid rgba(154,167,184,.28);border-radius:8px;padding:8px 10px;font-size:.84rem;color:var(--muted);background:rgba(15,23,34,.35)}
+.google-setup summary{cursor:pointer;font-weight:650;color:#dbe7f5}.google-setup-body{display:grid;gap:8px;margin-top:8px}.google-setup-body p{margin:0;line-height:1.38}
+.google-setup-body code{font-size:.8rem;color:#e4ffc1;background:rgba(0,0,0,.28);padding:1px 5px;border-radius:4px;word-break:break-all}
+.google-setup-actions{display:flex;gap:6px;flex-wrap:wrap}.google-setup-actions button{min-height:34px;padding:5px 10px;font-size:.83rem}
+.google-divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin:2px 0}
+.google-divider::before,.google-divider::after{content:"";flex:1;height:1px;background:rgba(154,167,184,.28)}
+.google-profile-badge{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid rgba(194,249,135,.32);background:rgba(51,72,47,.38);margin-bottom:10px}
+.google-profile-badge[hidden]{display:none}.google-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+.google-badge-meta{display:grid;gap:1px;min-width:0}.google-badge-meta strong{font-size:.86rem;color:#e4ffc1}.google-badge-meta span{font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-form{display:grid;gap:12px;margin-top:15px;max-width:730px}
+.studio-fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.studio-fields label{min-width:0;display:grid;gap:5px;color:var(--muted);font-size:.86rem}
+.studio-fields input{width:100%;padding:8px}
+.studio-result{margin-top:13px;max-width:730px}
+.badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.badge{border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--muted);font-size:.86rem}
+.badge.earned{background:#253323;border-color:#647b4a;color:var(--mint)}
+@media(max-width:930px){header{flex-wrap:wrap}.site-nav{order:3;width:100%}}
+@media(max-width:690px){.account-layout{grid-template-columns:1fr}.account-art{min-height:0;padding:17px;gap:8px}.account-art strong{font-size:2.6rem}.account-motif{display:none}.account-body{padding:15px}.studio-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Compact desktop bar. Navigation gets a dedicated strip on smaller screens. */
+header{gap:12px;flex-wrap:nowrap}
+.site-nav{width:auto;order:0;min-width:0;gap:2px;flex-wrap:nowrap}
+.site-nav a,.library-tabs a{display:inline-flex;align-items:center;min-height:42px;padding:0 9px;border:1px solid transparent;border-radius:9px;text-decoration:none;color:var(--muted);font-weight:700;white-space:nowrap}
+.site-nav a:hover,.library-tabs a:hover,.site-nav a[aria-current="page"],.library-tabs a[aria-current="page"]{color:var(--mint);background:#252f21;border-color:#414e32}
+.top-actions{align-items:center;flex-shrink:0;gap:6px}
+.top-actions button,.tools-menu summary{white-space:nowrap}
+.account-actions{min-inline-size:clamp(7rem,13vw,10rem)}
+#accountOpen{max-inline-size:clamp(7rem,13vw,10rem)}
+.tools-menu{position:relative}
+.tools-menu summary{display:grid;align-items:center;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;cursor:pointer;list-style:none;font-weight:700}
+.tools-menu summary::-webkit-details-marker{display:none}
+.tools-panel{position:absolute;z-index:5;right:0;top:calc(100% + 7px);display:grid;gap:5px;min-width:max-content;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:0 10px 24px #0007}
+.tools-panel button{text-align:left}
+.library-tabs{margin-top:15px}
+.site-footer,.shortcuts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;color:var(--muted)}
+.shortcuts{padding-top:20px;font-size:.8rem}
+.site-footer{justify-content:space-between;margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
+.site-footer nav{display:flex;gap:4px;flex-wrap:wrap}
+.site-footer button{background:none;border-color:transparent;min-height:36px;padding:4px 8px}
+.help-move{padding:10px;border:1px solid #48573b;border-radius:10px;color:var(--mint);font-weight:700}
+.vault-placeholder{min-height:100px;background:#252a2c;border:1px solid var(--line);border-radius:12px}
+#feedbackText,#feedbackReport{width:100%;min-height:95px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+@media(max-width:800px){header{flex-wrap:wrap;justify-content:space-between}.site-nav{order:3;width:100%;overflow:auto;padding-bottom:2px}.site-nav a{min-height:40px}}
+@media(max-width:410px){.tools-menu summary{min-height:36px;font-size:.8rem;padding-inline:7px}.account-actions{min-inline-size:0}.brand{gap:6px}.site-nav a{padding-inline:8px}}
+/* The board keeps generous targets and predictable positions on touch screens. */
+.site-nav a{padding-inline:8px}
+button,.site-nav a,.tools-menu summary,select{touch-action:manipulation}
+.board{padding:clamp(14px,3vw,29px)}
+.board-top-actions{display:grid;justify-items:end;gap:8px;flex-shrink:0}
+.board-top-actions button{min-height:44px;white-space:nowrap}
+.tiles{gap:clamp(7px,1.3vw,13px)}
+.tile{height:clamp(100px,13vw,142px);border:2px solid #657953;border-radius:16px;user-select:none}
+.tile-value{letter-spacing:-.06em;padding-right:0}
+.tile.selected{background:#dafa83;color:#141c11;border-color:#f2ffc9;outline:0}
+.tile.selected:hover:not(:disabled){background:#dafa83;color:#141c11;border-color:#f2ffc9}
+.tile.selected small{color:#303d24;font-weight:850}
+.tile.selected[data-order]::before{content:attr(data-order);position:absolute;top:6px;left:6px;min-width:24px;border-radius:20px;background:#243329;color:#f4ffd9;font-size:.75rem;line-height:24px}
+.tile.spent{color:#8c9c91;background:#171d19;border-color:#3d4a3f}
+.tile:disabled:not(.spent){opacity:.82}
+.operator{min-height:64px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:1.65rem;border-color:#526347;padding:6px 2px;user-select:none}
+.operator small{font-size:.73rem;font-weight:720}
+.operator[aria-pressed=true]{background:#dafa83;color:#151d12}
+.move-dock{display:grid;gap:9px;margin-top:9px}
+.move-status{min-height:68px;padding:8px 10px;background:#18201b;border:1px solid #3e5143;border-radius:10px}
+.move-status .status{min-height:27px;margin:0;font-size:.95rem;line-height:1.35}
+.last-move{font:700 .78rem ui-monospace,monospace;color:var(--violet);margin-top:5px;min-height:16px;overflow-wrap:anywhere}
+.board-actions,.round-actions{border:0;padding:0}
+.board-actions button,.round-actions button,.round-start button{min-height:46px}
+.board-actions button{flex:1 1 62px;min-width:0;padding-inline:5px}
+.round-actions .primary{margin-left:auto}
+.round-start{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px;margin-top:16px;border:1px solid #62794f;background:#253323;border-radius:11px}
+.round-start p{color:var(--violet);font-size:.95rem}
+.round-start button{white-space:nowrap}
+.comfort-panel{display:flex;flex-wrap:wrap;gap:12px;padding:10px;margin-top:12px;background:#202822;border:1px solid var(--line);border-radius:10px}
+.check-control{display:flex!important;align-items:center;flex-direction:row;gap:7px;color:var(--text);min-height:44px}
+.check-control input{appearance:auto;width:19px;height:19px;min-height:0;accent-color:var(--mint)}
+#gamePage[data-large] .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+#gamePage[data-large] .tile{height:clamp(98px,13vw,136px)}
+#gamePage[data-large] .tile-value{font-size:clamp(2rem,7vw,3.35rem)}
+#gamePage[data-large] .tile-value.fraction{font-size:clamp(1.1rem,5vw,2.4rem)}
+#gamePage[data-focus] .layout{grid-template-columns:minmax(0,740px);justify-content:center}
+#gamePage[data-focus] .side{display:none}
+#gamePage[data-contrast] .tile:not(.selected):not(.spent),#gamePage[data-contrast] .operator:not([aria-pressed=true]){background:#121714;color:#fff;border-color:#cddccc}
+#gamePage[data-contrast] .tile:focus-visible,#gamePage[data-contrast] .operator:focus-visible{outline:3px solid #fff;outline-offset:1px}
+/* Joining is an action available to guests and local profiles. */
+.friends-intro{display:flex;align-items:start;justify-content:space-between;gap:16px;padding:17px 0 19px}
+.friend-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.friend-card{padding:18px}
+.friend-card h2{font-size:1.2rem}
+.join-form{display:grid;gap:9px;margin-top:12px}
+.join-form label{font-size:.88rem;color:var(--muted)}
+.join-form input,.join-form select,.join-form button{min-height:46px}
+#joinCode,.invite-code{font:750 1.1rem ui-monospace,monospace;letter-spacing:.035em}
+.form-status{min-height:1.7em;color:var(--muted);font-size:.88rem;margin-top:7px}
+.friend-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.friend-settings label{display:grid;gap:5px}
+#inviteSummary{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.invite-code{display:block;color:var(--mint);margin:5px 0 10px}
+.pack-browser{margin-top:25px}
+.pack-heading{align-items:center}
+.pack-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:10px 0 15px}
+.pack-card{padding:13px;display:grid;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.pack-card h3{font-size:1rem;margin:0}
+.pack-card p,.pack-card small{font-size:.84rem;color:var(--muted)}
+.pack-card .page-actions{align-self:end}
+.pack-card button{min-height:44px}
+@media(max-width:880px){header{flex-wrap:wrap}.site-nav{order:3;width:100%;overflow:auto}}
+@media(max-width:620px){.friend-grid{grid-template-columns:1fr}.pack-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.operator{min-height:56px}.board-top-actions button{font-size:.76rem;padding-inline:7px}.pack-card .page-actions button{width:100%}.round-actions .primary{flex:1 1 130px}.round-actions button{padding-inline:6px}.tile{height:97px}.move-status{min-height:66px}.site-nav a{padding-inline:7px}}
+/* Local notebook and analysis tools. */
+.desk-controls{margin-top:16px}
+.desk-pad{display:grid;gap:9px}
+.desk-accent{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.86rem}
+.desk-pad textarea,.desk-note{width:100%;font:inherit;line-height:1.5;padding:9px;background:#202923;color:var(--text);border:1px solid var(--line);border-radius:9px;resize:vertical}
+.desk-pad textarea:focus-visible,.desk-note:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.desk-note-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:6em;overflow:auto}
+.replay-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.replay-tiles span{background:#35402e;border-radius:8px;display:grid;place-items:center;min-height:54px;font:750 clamp(.8rem,3vw,1.4rem) ui-monospace,monospace;overflow-wrap:anywhere;color:var(--text)}
+.replay-tiles .empty-slot{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.replay-slider{width:100%;accent-color:var(--mint)}
+.replay-caption{min-height:45px}
+.desk-dialog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#gamePage[data-hide-practice-timer] .timer-box{visibility:hidden}
+#gamePage[data-disable-shortcuts] .shortcuts{display:none}
+:root[data-accent=sky]{--mint:#9ce9ff;--violet:#c4eff9}
+:root[data-accent=gold]{--mint:#ffdf8a;--violet:#fbe7b2}
+:root[data-accent=lilac]{--mint:#e2bbff;--violet:#f1d6ff}
+.tile.selected,.tile.selected:hover:not(:disabled),.operator[aria-pressed=true],.top-actions .account-primary{background:var(--mint)}
+#printSheet{display:none}
+@media print{
+ body.desk-print{background:#fff;color:#111}
+ body.desk-print .shell,body.desk-print dialog{display:none!important}
+ body.desk-print #printSheet{display:block}
+ #printSheet{font:12pt system-ui,sans-serif;color:#111}
+ #printSheet h1,#printSheet h2{color:#111;letter-spacing:normal;margin-bottom:14px}
+ #printSheet li{margin-bottom:22px;break-inside:avoid}
+ #printSheet .answer-key{break-before:page}
+}
+/* Scoreboard and achievement progress */
+.rank-table{overflow:auto}.rank-table table{width:100%;border-collapse:collapse;text-align:left}
+.rank-table th,.rank-table td{padding:11px 8px;border-bottom:1px solid var(--line)}
+.rank-table tr:last-child td{border-bottom:0}
+.rank-table .rank-self{color:var(--mint);background:#232d22}
+.award-board{grid-column:1/-1}
+.award-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr));gap:8px}
+.award{padding:10px;border:1px solid var(--line);border-radius:10px;display:grid;gap:5px;overflow-wrap:anywhere}
+.award.earned{border-color:#6e8453;background:#222d20}
+.award strong{font-size:.9rem}.award small{color:var(--muted);font-size:.77rem}
+.award.earned strong{color:var(--mint)}
+.award progress{width:100%;height:7px;accent-color:var(--mint)}
+.reset-danger{border-color:#a85866;color:#ffb2bf}
+.reset-danger:hover:not(:disabled){background:#4d2830;border-color:#e6919f}
+.coach-card{background:#222d20;border:1px solid #586d48;border-radius:12px;padding:12px;display:grid;gap:6px}
+.coach-card strong{color:var(--mint)}.owner-form{display:grid;gap:9px}.owner-form input[type=password]{width:100%}
+.owner-contact{overflow-wrap:anywhere}.coach-controls button{min-height:44px}
+</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22%23dafa83%22%2F%3E%3Cg%20fill%3D%22%23243329%22%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%224%22%2F%3E%3Crect%20x%3D%2225%22%20y%3D%227%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%224%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2225%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%224%22%2F%3E%3Crect%20x%3D%2225%22%20y%3D%2225%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23dafa83%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2013c0-4%208-4%206%201l-6%205h6m12-8v5h7m-2-5v8M12%2033h6m-3-3v6m15-6%206%206m0-6-6%206%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<style>.logo{padding:0;flex:none;overflow:hidden}.logo svg{display:block;width:100%;height:100%}</style>
+<style>.packSwitch{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.packSwitch button[aria-pressed=true]{background:#afffdc;color:#142337}#getCopy{margin-left:auto}.site-nav a{white-space:nowrap}#studioHost[hidden],#classicList[hidden]{display:none!important}@media(max-width:1150px){header{flex-wrap:wrap}.site-nav{order:3;width:100%;overflow:auto}}@media(max-width:620px){.site-nav{flex-wrap:wrap;justify-content:center}.site-nav a{font-size:13px;padding:0 7px;min-height:38px}.packSwitch button{flex:1;padding:8px;font-size:13px}#getCopy{flex-basis:100%}}</style><style>@media(max-width:620px){.site-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.site-nav a{justify-content:center;min-height:32px}header{padding:8px 0;gap:6px}.packSwitch{margin:6px 0}.nx-tools-launch{position:static!important}}</style><script src="../../../orbit-quality.js" defer></script></head>
+<body>
+<div class="shell">
+<header>
+  <button class="brand home-link" data-view="home"><span class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#dafa83"/><g fill="#243329"><rect x="7" y="7" width="16" height="16" rx="4"/><rect x="25" y="7" width="16" height="16" rx="4"/><rect x="7" y="25" width="16" height="16" rx="4"/><rect x="25" y="25" width="16" height="16" rx="4"/></g><g fill="none" stroke="#dafa83" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13c0-4 8-4 6 1l-6 5h6m12-8v5h7m-2-5v8M12 33h6m-3-3v6m15-6 6 6m0-6-6 6"/></g></svg></span><span>Twenty Four Lab</span></button>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a data-view="home" href="/apps/four/">Home</a>
+    <a data-view="game" href="/apps/four/play/">Play</a>
+    <a data-view="packs" href="#/packs/">Packs</a>
+    <a data-view="archive" href="/apps/four/archive/">Puzzles</a>
+    <a data-view="studio" href="/apps/four/builder/">Builder</a>
+    <a data-view="friends" href="/apps/four/friends/">Friends</a>
+    <a data-view="progress" href="/apps/four/progress/">Progress</a>
+  </nav>
+  <div class="top-actions">
+    <details id="toolsMenu" class="tools-menu">
+      <summary>Tools</summary>
+      <div class="tools-panel"><button id="solverOpen">Solver</button><button id="helpOpen">How to play</button><button data-view="desk">My notebook</button><button id="ownerTools" type="button">Owner panel</button></div>
+    </details>
+    <div class="account-actions" data-pending><button id="logInOpen">Log in</button><button id="accountOpen" class="account-primary" hidden></button></div>
+  </div>
+</header>
+<main id="homePage" class="page">
+  <section class="hero" aria-labelledby="homeTitle">
+    <div>
+      <h1 id="homeTitle">Four numbers.<span>Make 24.</span></h1>
+      <p>Use every tile once with addition, subtraction, multiplication or division.</p>
+      <div class="hero-actions">
+        <button class="primary" data-play="practice" id="quickPlay">Quick play</button><button id="coachHome" type="button">AI Coach</button>
+        <button data-play="daily">Daily puzzle</button>
+        <button data-view="friends">Join a challenge</button><button data-view="leaderboard">High scores</button><button data-view="desk">My notebook</button>
+      </div>
+    </div>
+    <div class="hero-demo">
+      <div class="demo-head"><span>Try this puzzle</span><span>Target 24</span></div>
+      <div class="demo-grid" aria-label="Tiles 1, 2, 88, 100"><span>1</span><span>2</span><span>88</span><span>100</span></div>
+      <button id="examplePlay">Play these tiles</button>
+    </div>
+  </section>
+  <div class="section-head"><h2>Game modes</h2></div>
+  <div class="mode-cards">
+    <button class="mode-card" data-play="practice"><span aria-hidden="true">24</span><span><b>Practice</b><small>Play at your pace, with tiles up to 1,000.</small></span></button>
+    <button class="mode-card" data-play="clock"><span aria-hidden="true">⏱</span><span><b>Beat the Clock</b><small>Earn 10 seconds for each solve.</small></span></button>
+    <button class="mode-card" data-play="hunt"><span aria-hidden="true">≡</span><span><b>Solution Hunt</b><small>Find every distinct solution.</small></span></button>
+    <button class="mode-card" data-play="target"><span aria-hidden="true">◎</span><span><b>Target Lab</b><small>Pick a different goal, from 12 to 1,000.</small></span></button>
+    <button class="mode-card" data-play="battle"><span aria-hidden="true">×</span><span><b>Battle</b><small>Share a set of puzzles with a friend.</small></span></button>
+    <button class="mode-card" data-play="minute"><span aria-hidden="true">↻</span><span><b>Minute Puzzle</b><small>A new shared board every minute.</small></span></button>
+    <button class="mode-card" data-play="daily"><span aria-hidden="true">☀</span><span><b>Daily Puzzle</b><small>One shared board each day at 00:00 UTC.</small></span></button>
+    <button class="mode-card" data-play="ladder"><span aria-hidden="true">▤</span><span><b>Five-Round Ladder</b><small>Five boards. Rising difficulty. One finish time.</small></span></button>
+  </div>
+  <div class="section-head"><h2>Explore</h2></div>
+  <div class="mode-cards">
+    <button class="mode-card feature-card" data-view="archive"><span aria-hidden="true">≡</span><span><b>Curated Archive</b><small id="homePuzzleCount"></small></span></button>
+    <button class="mode-card feature-card" data-view="vault"><span aria-hidden="true">▦</span><span><b>Puzzle Vault</b><small>60,000 boards, 12 targets and worked solutions.</small></span></button>
+    <button class="mode-card feature-card" data-view="studio"><span aria-hidden="true">+</span><span><b>Puzzle Builder</b><small>Choose four tiles and any target from 1 to 1,000.</small></span></button>
+
+  </div>
+  <div class="home-foot">
+    <span id="homeDaily"></span>
+    <div class="page-actions">
+      <button data-view="archive">Browse puzzles</button>
+      <button data-view="packs">Browse all packs</button>
+      <button id="homeDownload" data-online-only>Download HTML</button>
+    </div>
+  </div>
+  <p id="downloadStatus" class="empty" role="status"></p>
+</main>
+<main id="friendsPage" class="page" hidden>
+  <div class="friends-intro">
+    <div><h1>Friends &amp; Challenges</h1><p class="subtitle">Play the same puzzles on your own time. Share your result codes to compare scores. No account needed.</p></div>
+  </div>
+  <div class="friend-grid">
+    <section class="side-card friend-card">
+      <h2>Join with a code</h2>
+      <form id="joinForm" class="join-form">
+        <label for="joinCode">Challenge, pack, or result code</label>
+        <input id="joinCode" name="code" maxlength="70" placeholder="FA-7K3DM or P0042" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        <button class="primary" type="submit">Join challenge</button>
+      </form>
+      <p id="joinStatus" class="form-status" role="status"></p>
+    </section>
+    <section class="side-card friend-card">
+      <h2>Create a challenge</h2>
+      <form id="createChallenge" class="join-form">
+        <div class="friend-settings">
+          <label for="friendRange">Number range<select id="friendRange"><option value="mega">1–1,000</option><option value="wide">1–100</option><option value="classic">1–13</option></select></label>
+          <label for="friendLength">Boards<select id="friendLength"><option>5</option><option>10</option><option>20</option></select></label>
+        </div>
+        <button type="submit">Create join code</button>
+      </form>
+      <div id="inviteSummary" hidden></div>
+    </section>
+  </div>
+  <button id="classicShortcut">Browse classic packs →</button></main>
+<main id="packsPage" class="page" hidden>
+<div class="packSwitch"><button id="numberTab">Numbered · 1,048,576</button><button id="classicTab">Classic · 1,024</button><button id="getCopy" data-online-only>↓ Offline HTML</button></div>
+<div id="studioHost"></div>
+<section hidden id="classicList" class="pack-browser" aria-labelledby="packsTitle">
+    <div class="section-head pack-heading"><div><h2 id="packsTitle">Classic packs</h2><p class="subtitle">Five boards per pack. Filter by skill or find a pack by code.</p></div><button id="packShuffle">Surprise me</button></div>
+    <div class="archive-controls pack-controls">
+      <label for="packCategory">Collection<select id="packCategory"><option value="">All collections</option></select></label>
+      <label for="packSearch">Find a pack<input id="packSearch" type="search" placeholder="e.g. P0042 or Fractions" autocomplete="off"></label>
+      <label class="check-control"><input id="packUnplayed" type="checkbox"> Unplayed only</label>
+    </div>
+    <p id="packStatus" class="archive-detail" role="status"></p>
+    <div id="packResults" class="pack-results"></div>
+    <div class="page-actions"><button id="packPrev" disabled>Previous</button><button id="packNext" disabled>Next page</button><span id="packPages" class="micro"></span></div>
+  </section>
+</main>
+<main id="archivePage" class="page" hidden>
+  <h1>Curated Archive</h1>
+  <p class="subtitle">Filter make-24 boards by number range or exact solution count.</p>
+  <div class="page-actions library-tabs"><a data-view="archive" href="/apps/four/archive/" aria-current="page">Curated Archive</a><a data-view="vault" href="/apps/four/vault/">Full Vault</a></div>
+  <div class="archive-controls">
+    <label for="archiveRange">Number range
+      <select id="archiveRange"><option value="all">All puzzles</option><option value="classic">1–13</option><option value="wide">14–100 max tile</option><option value="mega">1–1,000</option></select>
+    </label>
+    <label for="archiveCount">Solutions<select id="archiveCount"><option value="">Any count</option></select></label>
+    <label for="archiveSearch">Find tiles<input type="search" id="archiveSearch" placeholder="e.g. 1 2 88 100" autocomplete="off"></label>
+  </div>
+  <p id="archiveSummary" class="archive-detail" role="status"></p>
+  <div id="archiveList" class="archive-list"></div>
+  <div class="page-actions"><button id="archivePrev">Previous</button><button id="archiveNext">Next page</button><span id="archivePageCount" class="micro"></span></div>
+</main>
+<main id="vaultPage" class="page" hidden>
+  <div class="vault-head">
+    <div><h1>Puzzle Vault</h1><p class="subtitle">Explore 60,000 boards across 12 targets. Filter by method, see worked solutions, and save favorites.</p></div>
+    <button id="vaultShuffle" class="primary" disabled>Shuffle and play</button>
+  </div>
+  <div class="page-actions library-tabs"><a data-view="archive" href="/apps/four/archive/">Curated Archive</a><a data-view="vault" href="/apps/four/vault/" aria-current="page">Full Vault</a></div>
+  <div class="archive-controls">
+    <label for="vaultGoal">Target<select id="vaultGoal"></select></label>
+    <label for="vaultStyle">Method
+      <select id="vaultStyle"><option value="">Any method</option><option value="balance">Balance two sums</option><option value="multiply">Multiply a difference</option><option value="products">Compare products</option><option value="divide">Divide a product</option><option value="fraction">Use a fraction</option><option value="factor">Multiply a sum</option><option value="sum">Add all four</option></select>
+    </label>
+    <label for="vaultSearch">Find tiles<input id="vaultSearch" type="search" placeholder="e.g. 12 15" autocomplete="off"></label>
+    <button id="vaultSaved" aria-pressed="false">Favorites</button>
+  </div>
+  <p id="vaultStatus" class="archive-detail" role="status"></p>
+  <div id="vaultResults" class="archive-list" aria-busy="false"></div>
+  <button id="vaultRetry" hidden>Retry loading</button>
+  <div id="vaultPagination" class="page-actions" hidden><button id="vaultPrev" disabled>Previous</button><button id="vaultNext" disabled>Next page</button><span id="vaultPageCount" class="micro"></span></div>
+</main>
+<main id="studioPage" class="page" hidden>
+  <h1>Puzzle Builder</h1>
+  <p class="subtitle">Pick four tiles from 1 to 1,000. Test any whole-number target from 1 to 1,000.</p>
+  <form id="studioForm" class="studio-form">
+    <div class="studio-fields">
+      <label>Tile 1<input name="tile" type="number" min="1" max="1000" value="1" required></label>
+      <label>Tile 2<input name="tile" type="number" min="1" max="1000" value="2" required></label>
+      <label>Tile 3<input name="tile" type="number" min="1" max="1000" value="88" required></label>
+      <label>Tile 4<input name="tile" type="number" min="1" max="1000" value="100" required></label>
+      <label>Target<input name="target" type="number" min="1" max="1000" value="24" required></label>
+    </div>
+    <div class="page-actions"><button class="primary">Test puzzle</button><button type="button" id="importPuzzle">Import puzzle code</button></div>
+  </form>
+  <p id="studioStatus" class="empty" role="status"></p>
+  <section class="side-card studio-result" id="studioResult" hidden></section>
+</main>
+<main id="deskPage" class="page" hidden>
+  <h1>My notebook</h1>
+  <p class="subtitle">Save puzzles from the board, keep notes, and turn bookmarks into a worksheet.</p>
+  <div class="desk-controls page-actions">
+    <button id="exportNotebook">Export notebook</button><button id="importNotebook">Merge a backup</button><input type="file" id="notebookFile" accept=".json,application/json" hidden>
+    <button id="exportSolves">Export recent solves</button><button id="printNotebook">Print worksheet</button>
+  </div>
+  <p id="deskMessage" class="form-status" role="status"></p>
+  <section class="side-card desk-pad">
+    <h2>Scratchpad</h2>
+    <label for="deskPad" class="micro">Notes that aren't attached to a puzzle</label>
+    <textarea id="deskPad" maxlength="12000" rows="4"></textarea>
+    <div class="page-actions"><button id="saveDeskPad" class="primary">Save notes</button><span id="deskPadStatus" class="micro" role="status"></span></div>
+  </section>
+  <div class="section-head"><h2>Saved boards</h2></div>
+  <div class="archive-controls">
+    <label for="deskSearch">Find tiles or notes<input id="deskSearch" type="search" autocomplete="off" placeholder="e.g. 8 8 or fractions"></label>
+    <label for="deskFilter">Show<select id="deskFilter"><option value="all">All saved boards</option><option value="favorites">Bookmarks</option><option value="notes">Boards with notes</option></select></label>
+  </div>
+  <p id="deskCount" class="archive-detail" role="status"></p>
+  <div id="deskBoards" class="archive-list"></div>
+  <div class="page-actions" id="deskPages" hidden><button id="deskPrev">Previous</button><button id="deskNext">Next page</button></div>
+</main>
+<main id="leaderboardPage" class="page" hidden>
+  <h1>High scores</h1>
+  <p class="subtitle">Ranks Guest and local profiles saved in this browser.</p>
+  <div class="archive-controls">
+    <label for="rankMode">Rank by<select id="rankMode">
+      <option value="clock">Beat the Clock score</option><option value="solves">Total tracked solves</option>
+      <option value="ladder">Fastest ladder</option><option value="practice">Fastest practice solve</option>
+      <option value="streak">Longest daily streak</option><option value="packs">Perfect packs</option>
+    </select></label>
+    <button id="rankCsv">Export ranking</button>
+    <button id="rankPlay" class="primary">Play Beat the Clock</button>
+  </div>
+  <p id="rankStatus" class="form-status" role="status"></p>
+  <div class="side-card rank-table"><table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col" id="rankValue">Score</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+  <div class="section-head"><h2>Your clock runs</h2></div>
+  <div id="rankRuns"></div>
+</main>
+<main id="progressPage" class="page" hidden>
+  <h1>Progress</h1>
+  <p class="subtitle">Guest and profile progress are saved separately on this browser.</p>
+  <div class="page-actions" style="margin-top:12px"><button data-view="leaderboard" class="primary">High scores</button><button id="openReset">Reset my data</button></div>
+  <div class="progress-grid">
+    <section class="side-card"><h2>Records</h2><div id="overviewMetrics" class="stats"></div></section>
+    <section class="side-card"><h2>Solves by mode</h2><div id="modeMetrics" class="stats"></div></section>
+    <section class="side-card"><h2>Top clock runs</h2><div id="leaderHistory"></div></section>
+    <section class="side-card"><h2>Recent solves</h2><div id="solveHistory"></div></section>
+    <section class="side-card"><h2>Challenge packs</h2><div id="packProgressMetrics" class="stats"></div><button id="browseClassic" class="small-button" style="margin-top:12px">Browse classic packs</button></section>
+    <section class="side-card award-board"><h2>Achievements</h2><p id="awardTotal" class="subtitle"></p>
+    <div class="archive-controls">
+      <label for="awardCategory">Category<select id="awardCategory"><option value="">All categories</option></select></label>
+      <label for="awardFilter">Filter<select id="awardFilter"><option value="all">All tiers</option><option value="earned">Earned</option><option value="locked">Unfinished</option><option value="next">Next in each track</option></select></label>
+    </div><div id="profileBadges" class="award-grid"></div></section>
+  </div>
+  <button class="primary" data-play="practice">Play a puzzle</button> <button data-view="desk">My notebook</button>
+</main>
+<div id="gamePage" hidden>
+<nav class="mode-bar" aria-label="Game modes" id="modes">
+  <button data-mode="practice" aria-pressed="true">Practice</button>
+  <button data-mode="clock" aria-pressed="false">Beat the Clock</button>
+  <button data-mode="daily" aria-pressed="false">Daily</button>
+  <button data-mode="hunt" aria-pressed="false">Solution Hunt</button>
+  <button data-mode="battle" aria-pressed="false">Battle</button>
+  <button data-mode="minute" aria-pressed="false">Minute Puzzle</button>
+  <button data-mode="target" aria-pressed="false">Target Lab</button>
+  <button data-mode="ladder" aria-pressed="false">Ladder</button>
+</nav>
+<main class="layout">
+  <section class="board" aria-labelledby="modeTitle">
+    <div class="board-top">
+      <div><h1 id="modeTitle">Make 24</h1><p class="subtitle" id="modeDescription">Use each tile once to make exactly 24.</p></div>
+      <div class="board-top-actions">
+        <div class="timer-box"><div class="timer" id="timer">0:00</div><div id="timerLabel" class="timer-label">Elapsed</div></div>
+        <button id="comfortOpen" class="small-button" type="button" aria-expanded="false" aria-controls="comfortPanel">Board settings</button>
+      </div>
+    </div>
+    <div id="comfortPanel" class="comfort-panel" hidden>
+      <label class="check-control"><input id="comfortLarge" type="checkbox"> Extra-large tiles</label>
+      <label class="check-control"><input id="comfortContrast" type="checkbox"> High contrast</label>
+      <label class="check-control"><input id="comfortFocus" type="checkbox"> Focus mode</label>
+      <label class="check-control"><input id="hidePracticeTimer" type="checkbox"> Hide practice timer</label>
+      <label class="check-control"><input id="disableShortcuts" type="checkbox"> Turn off board shortcuts</label>
+      <label class="desk-accent" for="accentChoice">Accent
+        <select id="accentChoice"><option value="lime">Lime</option><option value="sky">Sky</option><option value="gold">Gold</option><option value="lilac">Lilac</option></select>
+      </label>
+    </div>
+    <div class="mode-settings">
+      <div class="mode-options">
+        <label for="numberRange">Number range</label>
+        <select id="numberRange"><option value="mega">1–1,000</option><option value="wide">1–100</option><option value="classic">1–13</option></select>
+      </div>
+      <div class="mode-options" id="practiceOptions">
+        <label for="difficulty">Difficulty</label>
+        <select id="difficulty"><option>Mixed</option><option value="Kids">Kids (1–8)</option><option>Easy</option><option>Medium</option><option>Hard</option><option>Expert</option></select>
+      </div>
+      <div class="mode-options" id="huntOptions" hidden>
+        <label for="huntCount">Exact solutions</label><select id="huntCount"></select>
+        <button id="nextCount" class="small-button">Next count</button>
+      </div>
+      <div class="mode-options" id="targetOptions" hidden>
+        <label for="targetValue">Target</label>
+        <select id="targetValue"><option>12</option><option>18</option><option selected>36</option><option>48</option><option>60</option><option>100</option><option>250</option><option>500</option><option>750</option><option>1000</option></select>
+      </div>
+      <div class="mode-options" id="battleOptions" hidden>
+        <label for="battleLength">Puzzles</label><select id="battleLength"><option>5</option><option>10</option><option>20</option></select>
+        <button id="battleTools" class="small-button">Challenge codes</button>
+        <button data-view="friends" class="small-button">Friends</button>
+      </div>
+    </div>
+    <div id="precision" hidden><label id="peakLabel">Highest tile <select id="highestBand"><option value="0">101–1,000 · Mixed</option><option value="1">101–250</option><option value="2">251–500</option><option value="3">501–750</option><option value="4">751–999</option><option value="5">Always 1,000</option></select></label><button id="queueBoard" class="small-button">＋ Review later</button><button id="retryMissed" class="small-button">Review</button><span id="boardMeta"></span><div id="training24"><select id="lessonType" aria-label="Training focus"><option value="current">Current filters</option><option value="fraction">Fraction practice</option><option value="single">Only one solution</option><option value="thousand">Always 1,000</option></select><button class="small-button" id="beginLesson">Start five</button><span id="lessonStats"></span></div></div><div id="roundStart" class="round-start" hidden>
+      <p id="roundStartText"></p><button id="startRound" type="button" class="primary">Start round</button>
+    </div>
+    <div class="tiles" id="tiles" role="group" aria-label="Number tiles"></div>
+    <div class="operators" id="operators" role="group" aria-label="Operations"></div>
+    <section class="move-dock" aria-label="Move controls">
+      <div class="move-status">
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <p id="lastMove" class="last-move" aria-label="Last calculation"></p>
+      </div>
+      <div class="actions board-actions">
+        <button id="undo" title="Undo (Esc)">Undo</button>
+        <button id="redo" title="Redo (Y)">Redo</button>
+        <button id="reset" title="Reset tiles (R)">Reset</button>
+        <button id="swapTiles" title="Reverse the order of the selected tiles" disabled>Swap</button>
+        <button id="hint">Hint</button>
+      </div>
+      <div class="actions round-actions">
+        <button id="deskRoundTools" type="button">Round tools</button><button id="coachOpen" type="button">AI Coach</button>
+        <button id="copyBoard" hidden>Share puzzle</button>
+        <button id="boardSolver" hidden>Open in Solver</button>
+        <button id="showSolutions">Solutions</button>
+        <button id="finish" hidden>Finish run</button>
+        <button id="returnToPuzzleSource" class="primary" hidden>Back to Builder</button>
+        <button id="advance" class="primary">Next puzzle</button>
+      </div>
+    </section>
+  </section>
+  <aside class="side" aria-label="Progress">
+    <section class="side-card">
+      <h2 id="statsTitle">Session</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+    <section class="side-card">
+      <h2 id="logTitle">Moves</h2>
+      <div id="log"></div>
+    </section>
+    <section class="side-card">
+      <h2>Personal records</h2>
+      <div id="records"></div>
+      <button id="clockRecords" class="small-button" style="margin-top:10px" hidden>View top runs</button>
+    </section>
+  </aside>
+</main>
+<div class="shortcuts" aria-label="Keyboard shortcuts">
+  <span><kbd>1</kbd>–<kbd>4</kbd> Tiles</span>
+  <span><kbd>+</kbd> <kbd>−</kbd> <kbd>*</kbd> <kbd>/</kbd> Operations</span>
+  <span><kbd>Esc</kbd> Undo</span>
+  <span><kbd>Y</kbd> Redo</span>
+  <span><kbd>A</kbd> Add all</span>
+  <span><kbd>M</kbd> Multiply all</span>
+  <span><kbd>R</kbd> Reset</span>
+  <span><kbd>Enter</kbd> Continue</span>
+</div>
+</div>
+<footer class="site-footer">
+  <span>Twenty Four Lab</span>
+  <nav aria-label="Site information"><button id="aboutOpen">About</button><button id="privacyOpen">Privacy &amp; use</button><button id="feedbackOpen">Report a bug</button></nav>
+</footer>
+</div>
+<section id="printSheet" hidden></section>
+<dialog id="dialog">
+  <div class="dialog-head"><h2 id="dialogTitle"></h2><form method="dialog"><button aria-label="Close dialog">Close</button></form></div>
+  <div class="dialog-body" id="dialogBody"></div>
+</dialog>
+<dialog id="profileDialog" class="profile-dialog" aria-labelledby="profileTitle">
+  <div class="account-layout">
+    <div class="account-art">
+      <div class="account-motif" aria-hidden="true"><span>1</span><span>2</span><span>88</span><span>100</span></div>
+      <strong>Play it<br>your way.</strong>
+      <p>Keep your streaks, favorites and records in one player profile.</p>
+    </div>
+    <div class="account-body">
+      <div class="dialog-head"><h2 id="profileTitle">Log in</h2><button type="button" id="profileClose" aria-label="Close profile">Close</button></div>
+      <div id="googleAuthSection" class="google-auth-box">
+        <div id="googleSignInHost" class="google-btn-host" aria-live="polite"></div>
+        <button type="button" id="googleFallbackBtn" class="google-fallback-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"/></svg>
+          <span id="googleFallbackLabel">Continue with Google</span>
+        </button>
+        <p id="googleAuthStatus" class="google-auth-status" role="status"></p>
+        <details id="googleSetupDetails" class="google-setup">
+          <summary>Google Sign-In setup (Client ID)</summary>
+          <div class="google-setup-body">
+            <p>Paste a Google OAuth 2.0 Web Client ID ending in <code>.apps.googleusercontent.com</code>. Add <code id="googleOriginHint">your site origin</code> to Authorized JavaScript origins in Google Cloud Console.</p>
+            <input id="googleClientIdInput" type="text" placeholder="1234567890-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false" aria-label="Google OAuth Client ID">
+            <div class="google-setup-actions">
+              <button type="button" id="googleClientIdSave" class="primary">Save &amp; enable</button>
+              <button type="button" id="googleClientIdClear">Clear</button>
+            </div>
+          </div>
+        </details>
+        <div class="google-divider"><span>or local profile</span></div>
+      </div>
+      <div id="accountTabs" class="account-buttons"><button id="profileLogIn" aria-pressed="true">Log in</button><button id="profileSignUp" aria-pressed="false">Sign up</button></div>
+      <form id="profileForm">
+        <label for="profileName">Username<input id="profileName" autocomplete="username" maxlength="20" required></label>
+        <label for="profilePass">Passphrase<input id="profilePass" type="password" maxlength="128" required></label>
+        <label><span><input type="checkbox" id="profileShowPass" style="width:auto;min-height:0"> Show passphrase</span></label><button class="primary" id="profileSubmit">Log in</button>
+      </form>
+      <div id="profileDetails" hidden>
+        <div id="profileGoogleBadge" class="google-profile-badge" hidden>
+          <img id="profileGoogleAvatar" class="google-avatar" alt="" hidden>
+          <div class="google-badge-meta"><strong>Signed in with Google</strong><span id="profileGoogleEmail"></span></div>
+        </div>
+        <p id="profileSummary" class="subtitle"></p>
+        <div class="page-actions"><button id="profileProgress">My progress</button><button id="profileLogOut">Log out</button></div>
+      </div>
+      <p class="account-message" id="profileMessage" role="status"></p>
+      <p class="account-note">Play as a guest, sign in with Google, or create a local profile. Saves stay in this browser and do not sync across devices.</p>
+    </div>
+  </div>
+</dialog>
+<script type="text/plain" id="vaultData"></script><script>window.fourRoot=new URL("../",location.href);</script><script>if(location.protocol==="file:")document.write('<script src="../bank.js"><\/script>')</script>
+<link rel="stylesheet" href="../orbit.css"><script src="../engine.js"></script>
+<script src="../catalog.js"></script>
+<script src="../wide-catalog.js"></script>
+<script src="../profiles.js"></script>
+<script src="../game.js"></script>
+<script src="../challenges.js"></script>
+<script src="../desk.js"></script>
+<script src="../scores.js"></script>
+<script src="../coach.js"></script>
+<script src="../extras.js"></script><script src="../orbit.js"></script>
+<script src="../../../session-tools.js" data-app="four"></script><script src="../packs.js"></script><script>
+for(const el of ['classicShortcut','browseClassic'])document.getElementById(el).onclick=()=>showView('packs',{collection:'classic'});
+const drillButton=document.querySelector('.nx-tools-launch');
+if(drillButton){drillButton.removeAttribute('style');drillButton.textContent='Survival & timed drills';document.querySelector('.tools-panel').append(drillButton);drillButton.addEventListener('click',()=>document.getElementById('toolsMenu').open=false)}
+const copyButton=document.getElementById('getCopy');{document.querySelector('.tools-panel').append(copyButton);copyButton.style.marginLeft='0'}
+document.getElementById('getCopy').onclick=()=>downloadGame(document.getElementById('downloadStatus'));
+if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register(new URL('../../sw.js',fourRoot)).catch(()=>{})
+</script></body>
+</html>

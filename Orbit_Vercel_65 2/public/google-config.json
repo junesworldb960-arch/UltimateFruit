@@ -1,0 +1,4 @@
+{
+  "googleClientId": "96467117265-4fnk7kcb1lsm7l201crtubau1pm9bojl.apps.googleusercontent.com",
+  "note": "Public owner OAuth Web Client ID pinned in the Pages _worker.js. Add your actual new https://PROJECT.pages.dev origin to Google Cloud Authorized JavaScript origins. No secret belongs here."
+}

@@ -1,0 +1,32 @@
+[data-musicbook]{border:1px solid #54767a55;background:#10252b;border-radius:13px;padding:13px;color:#e8f6f3;font:14px/1.4 system-ui;min-width:0}
+[data-musicbook] *{box-sizing:border-box}
+.mb-head{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:9px;flex-wrap:wrap}
+#mbTitle{font:750 20px/1.25 system-ui;overflow-wrap:anywhere;display:block;color:#f0e9ce}
+#mbInfo,[data-musicbook] small{display:block;color:#b3cac9;font-size:12px;margin:4px 0 8px}
+[data-musicbook] label{display:inline-flex;gap:6px;align-items:center;margin:4px 0;color:#b7d2d1;flex-wrap:wrap;font-size:12px}
+[data-musicbook] button,[data-musicbook] select,[data-musicbook] input:not([type=range]),[data-musicbook] textarea{font:600 13px system-ui;color:#e7f5f1;background:#203d45;border:1px solid #426776;padding:8px 10px;border-radius:7px;max-width:100%}
+[data-musicbook] select{min-width:90px}[data-musicbook] button{cursor:pointer;white-space:normal}
+[data-musicbook] button:hover:not(:disabled){border-color:#85eac8;background:#345965}
+[data-musicbook] button:disabled{opacity:.45;cursor:default}
+[data-musicbook] .mb-primary{background:#85efc7;color:#102726;font-weight:750;border-color:#85efc7}
+#mbSelect{width:100%;display:block;margin-bottom:10px}
+.mb-progress{display:flex;align-items:center;gap:7px;margin:9px 0}#mbSeek{min-width:0;flex:1;accent-color:#91efc8}#mbTime{font:12px ui-monospace,monospace;color:#b9d9d6;white-space:nowrap}
+.mb-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#mbTempo,#mbEditTempo{width:70px}#mbVolume{width:84px;accent-color:#85efc7}
+#mbStatus{color:#ffdfa4;min-height:20px;font-size:12px;margin:8px 0}
+.mb-pianohead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0 7px}
+.mb-pianohead button{padding:5px 8px;min-width:27px}#mbOctave{padding:0 8px}
+.mb-keyboard{position:relative;height:124px;max-width:620px;width:100%;background:#051117;border-radius:8px;overflow:hidden;touch-action:none}
+[data-musicbook] .mb-key{position:absolute;width:12.5%;height:100%;padding:4px;background:linear-gradient(#f8f9f9,#ccd9da);color:#1d3639;border:1px solid #64838b;border-radius:0 0 6px 6px;display:flex;align-items:flex-end;justify-content:center;font:600 12px system-ui}
+[data-musicbook] .mb-black{height:62%;width:7%;background:linear-gradient(#22323e,#0b131b);color:#d8e5e7;z-index:2;border-color:#09171d;font-size:10px}
+[data-musicbook] .mb-key.mb-hit,[data-musicbook] .mb-key.mb-sounding{background:#6ce0b0;color:#0e292a}
+[data-musicbook] .mb-key:hover{background:#adf1d8;color:#0e292a}
+[data-musicbook] details{border-top:1px solid #365259;margin-top:10px;padding-top:8px}
+[data-musicbook] summary{cursor:pointer;color:#a8f5dd;font-weight:650}
+[data-musicbook] textarea{width:100%;display:block;resize:vertical;font-family:ui-monospace,monospace;font-weight:400}
+[data-musicbook] details p{font-size:12px;color:#b8cfcc;margin:6px 0}
+[data-musicbook] audio{width:100%;margin-top:10px}
+[data-musicbook] [hidden]{display:none!important}
+@media(max-width:560px){[data-musicbook]{padding:9px}.mb-keyboard{height:102px}.mb-controls button{padding:7px;font-size:12px}#mbTitle{font-size:17px}}
+
+#pianoKeys[hidden]{display:none!important}

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../../account.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Trivia & Word Forge</title>
+<style>
+  :root{
+    --bg:#0b1220;--panel:#131d32;--card:#192642;--line:#2d3f64;
+    --ink:#f1f6ff;--muted:#9fb2d4;--mint:#6ee7b7;--cyan:#38bdf8;--gold:#fbbf24;--rose:#fb7185;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(circle at 18% 0%,#162b40 0%,#0b1220 55%) no-repeat,var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px 16px 96px}
+  .wrap{max-width:920px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .brand h1{margin:0;font-size:1.55rem;letter-spacing:-.02em}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+  .hud{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 13px;font-weight:700;font-size:.86rem;color:var(--mint)}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .tab{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font:700 .92rem system-ui;cursor:pointer;transition:transform .1s,background .15s}
+  .tab:hover{transform:translateY(-1px)}
+  .tab.on{background:linear-gradient(135deg,#10b981,#0ea5e9) no-repeat;background-clip:padding-box;color:#05131f;border-color:transparent}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 20px 60px #0006}
+  .panel[hidden]{display:none}
+  .bar{height:8px;background:#0a1120;border-radius:99px;overflow:hidden;margin:10px 0 18px;border:1px solid #243556}
+  .bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#34d399,#38bdf8) no-repeat;background-clip:padding-box;border-radius:99px;transition:width .18s linear}
+  .q-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;font-weight:600}
+  .q-text{font-size:1.25rem;font-weight:800;margin:14px 0 18px;line-height:1.4}
+  .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .choice{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;font:650 .98rem system-ui;cursor:pointer;transition:transform .08s,border-color .15s,background .15s}
+  .choice:hover:not(:disabled){border-color:var(--cyan);transform:translateY(-1px)}
+  .choice.ok{background:#0f3a2e;border-color:var(--mint);color:#d1fae5}
+  .choice.bad{background:#431622;border-color:var(--rose);color:#ffe4e6}
+  .btn{background:linear-gradient(135deg,#34d399,#0ea5e9) no-repeat;background-clip:padding-box;color:#05131f;border:0;border-radius:11px;padding:10px 18px;font:800 .95rem system-ui;cursor:pointer}
+  .btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .scramble-word{font-size:2.1rem;font-weight:900;letter-spacing:.22em;text-align:center;margin:16px 0;color:var(--gold);word-break:break-word}
+  input[type=text],input[type=number],select{background:#0a1120;color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:11px 14px;font:700 1rem system-ui;min-width:190px}
+  .hang-word{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0}
+  .slot{width:34px;height:44px;border-bottom:3px solid var(--cyan);display:grid;place-items:center;font:900 1.4rem system-ui;text-transform:uppercase}
+  .kbd{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin-top:14px}
+  .key{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px 0;font:800 .92rem system-ui;cursor:pointer;text-transform:uppercase}
+  .key:disabled{opacity:.38;cursor:default}
+  .key.hit{background:#0f3a2e;border-color:var(--mint);color:#a7f3d0}
+  .key.miss{background:#431622;border-color:var(--rose);color:#fecdd3}
+  .math-q{font-size:2.5rem;font-weight:900;text-align:center;margin:18px 0;color:#e0f2fe}
+  .status{min-height:24px;margin-top:12px;font-weight:700;color:var(--mint)}
+  .status.bad{color:var(--rose)}
+  .hearts{letter-spacing:.2em;font-size:1.1rem}
+  .score-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .stat small{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em}
+  .stat b{font-size:1.3rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Orbit Trivia &amp; Word Forge</h1>
+      <p>4 fast brain games · streaks, XP &amp; Nexus sign-in synced</p>
+    </div>
+    <div class="hud">
+      <span class="pill" id="hudScore">Session XP: 0</span>
+      <span class="pill" id="hudStreak">Best Streak: 0</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="trivia">⚡ Trivia Blitz</button>
+    <button class="tab" data-tab="scramble">🔤 Word Scramble</button>
+    <button class="tab" data-tab="hangman">🧩 Word Guess</button>
+    <button class="tab" data-tab="math">➕ Math Sprint</button>
+  </nav>
+
+  <section class="panel" id="tab-trivia">
+    <div class="q-meta"><span id="trCat">Ready</span><span id="trTimer">15s</span></div>
+    <div class="bar"><i id="trBar"></i></div>
+    <div class="q-text" id="trQ">Press Start Trivia Blitz to test your speed across science, space, history, tech &amp; geography.</div>
+    <div class="choices" id="trChoices"></div>
+    <div class="status" id="trStatus"></div>
+    <div class="row">
+      <button class="btn" id="trStart">Start Trivia Blitz</button>
+      <span style="color:var(--muted);font-size:.88rem" id="trBest">Best: 0</span>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-scramble" hidden>
+    <div class="q-meta"><span id="scCat">Word Scramble</span><span id="scStreak">Streak: 0</span></div>
+    <div class="scramble-word" id="scWord">READY</div>
+    <form id="scForm" class="row" style="justify-content:center">
+      <input type="text" id="scInput" placeholder="Unscramble the word..." autocomplete="off">
+      <button class="btn" type="submit">Check</button>
+      <button class="btn alt" type="button" id="scHint">Hint</button>
+      <button class="btn alt" type="button" id="scSkip">Skip</button>
+    </form>
+    <div class="status" id="scStatus" style="text-align:center"></div>
+  </section>
+
+  <section class="panel" id="tab-hangman" hidden>
+    <div class="q-meta"><span id="hmCat">Category</span><span class="hearts" id="hmLives"></span></div>
+    <div class="hang-word" id="hmSlots"></div>
+    <div class="kbd" id="hmKbd"></div>
+    <div class="status" id="hmStatus" style="text-align:center"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="hmNew">New Word</button>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-math" hidden>
+    <div class="q-meta"><span id="maModeLabel">60s Mental Math Sprint</span><span id="maTimer">60s</span></div>
+    <div class="bar"><i id="maBar"></i></div>
+    <div class="math-q" id="maQ">Press Start Sprint</div>
+    <form id="maForm" class="row" style="justify-content:center">
+      <input type="number" id="maInput" placeholder="Answer" disabled>
+      <button class="btn" type="submit" id="maSubmit" disabled>Go</button>
+      <select id="maDiff" aria-label="Difficulty">
+        <option value="easy">Chill</option>
+        <option value="med" selected>Turbo</option>
+        <option value="hard">Genius</option>
+      </select>
+      <button class="btn alt" type="button" id="maStart">Start Sprint</button>
+    </form>
+    <div class="score-row">
+      <div class="stat"><small>Score</small><b id="maScore">0</b></div>
+      <div class="stat"><small>Streak</small><b id="maStreak">0</b></div>
+      <div class="stat"><small>Best</small><b id="maBest">0</b></div>
+    </div>
+    <div class="status" id="maStatus" style="text-align:center"></div>
+  </section>
+</div>
+
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const key=k=>window.NexusAccount?.scope?window.NexusAccount.scope('trivia.'+k):'trivia.'+k;
+const sfx=n=>{try{window.OrbitSFX?.[n]?.()}catch{}};
+let sessionXP=0,bestStreak=+(window.OrbitStorage.getItem(key('bestStreak'))||0);
+function addXP(n,label){
+  sessionXP+=n;
+  $('hudScore').textContent='Session XP: '+sessionXP;
+  try{window.NexusAccount?.awardXP?.(n,label)}catch{}
+}
+function checkStreak(s){
+  if(s>bestStreak){bestStreak=s;try{window.OrbitStorage.setItem(key('bestStreak'),String(bestStreak))}catch{}}
+  $('hudStreak').textContent='Best Streak: '+bestStreak;
+}
+checkStreak(bestStreak);
+
+// Tabs
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b===btn));
+    document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='tab-'+btn.dataset.tab);
+    sfx('click');
+  };
+});
+
+// 1) TRIVIA BLITZ
+const QUESTIONS=[
+  {c:'Space',q:'Which planet has the most prominent ring system in our solar system?',a:['Saturn','Jupiter','Neptune','Mars'],i:0},
+  {c:'Science',q:'What gas makes up about 78% of Earth’s atmosphere?',a:['Oxygen','Nitrogen','Argon','Carbon dioxide'],i:1},
+  {c:'Tech',q:'What does HTTP stand for?',a:['HyperText Transfer Protocol','High Throughput Text Pipeline','Host Terminal Transfer Program','Hybrid Token Transport Protocol'],i:0},
+  {c:'Geography',q:'Which continent has the most countries?',a:['Asia','Europe','Africa','South America'],i:2},
+  {c:'History',q:'In what year did the Apollo 11 Moon landing take place?',a:['1967','1969','1971','1973'],i:1},
+  {c:'Science',q:'What is the chemical symbol for gold?',a:['Ag','Gd','Au','Go'],i:2},
+  {c:'Space',q:'Which galaxy is closest to the Milky Way?',a:['Triangulum','Whirlpool','Andromeda','Sombrero'],i:2},
+  {c:'Tech',q:'Who is credited with inventing the World Wide Web?',a:['Tim Berners-Lee','Alan Turing','Vint Cerf','Linus Torvalds'],i:0},
+  {c:'Geography',q:'Which ocean is the deepest on Earth?',a:['Atlantic','Indian','Arctic','Pacific'],i:3},
+  {c:'Sports',q:'How many players from one team are on a soccer pitch at once?',a:['9','10','11','12'],i:2},
+  {c:'Science',q:'What powerhouse organelle generates most ATP in a cell?',a:['Nucleus','Ribosome','Mitochondria','Golgi apparatus'],i:2},
+  {c:'Space',q:'How long does sunlight take to reach Earth on average?',a:['2 minutes','8 minutes 20 seconds','20 minutes','45 seconds'],i:1},
+  {c:'History',q:'Which ancient city was buried by Mount Vesuvius in 79 CE?',a:['Pompeii','Carthage','Petra','Delphi'],i:0},
+  {c:'Geography',q:'What is the smallest independent country in the world?',a:['Monaco','San Marino','Vatican City','Liechtenstein'],i:2},
+  {c:'Tech',q:'How many bits are in a standard byte?',a:['4','8','16','32'],i:1},
+  {c:'Science',q:'At what temperature are Celsius and Fahrenheit equal?',a:['0°','-20°','-40°','-32°'],i:2},
+  {c:'Space',q:'Which moon of Saturn has a thick orange atmosphere and liquid methane lakes?',a:['Europa','Titan','Ganymede','Io'],i:1},
+  {c:'Sports',q:'In chess, which piece can jump over other pieces?',a:['Bishop','Rook','Knight','Queen'],i:2},
+  {c:'Geography',q:'Mount Everest sits in which mountain range?',a:['Andes','Alps','Rockies','Himalayas'],i:3},
+  {c:'Science',q:'What is the hardest naturally occurring mineral?',a:['Quartz','Diamond','Topaz','Corundum'],i:1},
+  {c:'History',q:'Who painted the ceiling of the Sistine Chapel?',a:['Leonardo da Vinci','Raphael','Michelangelo','Donatello'],i:2},
+  {c:'Tech',q:'Which sorting algorithm has average-case O(n log n) performance?',a:['Bubble sort','Insertion sort','Merge sort','Selection sort'],i:2},
+  {c:'Space',q:'What is the name of the boundary beyond which nothing can escape a black hole?',a:['Roche limit','Event horizon','Kuiper belt','Oort cloud'],i:1},
+  {c:'Geography',q:'Which river flows through Cairo?',a:['Euphrates','Tigris','Nile','Jordan'],i:2},
+  {c:'Science',q:'Sound travels fastest through which medium?',a:['Air','Water','Steel','Vacuum'],i:2}
+];
+let trDeck=[],trScore=0,trStreak=0,trLeft=15,trTimer=null,trBest=+(window.OrbitStorage.getItem(key('trBest'))||0);
+$('trBest').textContent='Best: '+trBest;
+function nextTrivia(){
+  if(!trDeck.length){
+    clearInterval(trTimer);
+    $('trQ').textContent='Round complete! Score: '+trScore;
+    $('trChoices').replaceChildren();
+    $('trStatus').textContent='Awesome run! Hit Start Trivia Blitz to play again.';
+    $('trStatus').className='status';
+    if(trScore>trBest){trBest=trScore;try{window.OrbitStorage.setItem(key('trBest'),String(trBest))}catch{}$('trBest').textContent='Best: '+trBest;}
+    addXP(25,'Trivia Round');
+    return;
+  }
+  const item=trDeck.pop();
+  $('trCat').textContent=item.c+' · Score '+trScore+' · Streak '+trStreak;
+  $('trQ').textContent=item.q;
+  $('trStatus').textContent='';
+  $('trChoices').replaceChildren();
+  trLeft=15;$('trTimer').textContent=trLeft+'s';$('trBar').style.width='100%';
+  clearInterval(trTimer);
+  trTimer=setInterval(()=>{
+    trLeft-=0.2;
+    $('trTimer').textContent=Math.max(0,Math.ceil(trLeft))+'s';
+    $('trBar').style.width=Math.max(0,(trLeft/15)*100)+'%';
+    if(trLeft<=0){clearInterval(trTimer);lockTrivia(item,-1)}
+  },200);
+  item.a.forEach((txt,idx)=>{
+    const b=document.createElement('button');b.className='choice';b.textContent=txt;
+    b.onclick=()=>{clearInterval(trTimer);lockTrivia(item,idx)};
+    $('trChoices').append(b);
+  });
+}
+function lockTrivia(item,pick){
+  const btns=[...$('trChoices').children];
+  btns.forEach((b,idx)=>{b.disabled=true;if(idx===item.i)b.classList.add('ok');else if(idx===pick)b.classList.add('bad')});
+  if(pick===item.i){
+    trStreak++;const pts=10+trStreak*2;trScore+=pts;checkStreak(trStreak);
+    $('trStatus').textContent='Correct! +'+pts+' pts';$('trStatus').className='status';
+    addXP(8,'Trivia Hit');sfx('score');
+  }else{
+    trStreak=0;
+    $('trStatus').textContent=(pick===-1?'Time up! ':'Oops! ')+'Answer: '+item.a[item.i];
+    $('trStatus').className='status bad';sfx('miss');
+  }
+  setTimeout(nextTrivia,1050);
+}
+$('trStart').onclick=()=>{
+  trDeck=[...QUESTIONS].sort(()=>Math.random()-0.5).slice(0,10);
+  trScore=0;trStreak=0;sfx('click');nextTrivia();
+};
+
+// 2) WORD SCRAMBLE
+const WORDS=[
+  ['GALAXY','Space'],['ORBIT','Space'],['COMET','Space'],['NEBULA','Space'],['ASTEROID','Space'],
+  ['QUANTUM','Science'],['PHOTON','Science'],['GRAVITY','Science'],['MOLECULE','Science'],['ECLIPSE','Science'],
+  ['CIPHER','Tech'],['SERVER','Tech'],['PIXEL','Tech'],['BROWSER','Tech'],['ALGORITHM','Tech'],
+  ['VOLCANO','Nature'],['GLACIER','Nature'],['CANYON','Nature'],['HORIZON','Nature'],['TEMPEST','Nature'],
+  ['COMPASS','Explore'],['LANTERN','Explore'],['VOYAGER','Explore'],['SUMMIT','Explore'],['HARBOR','Explore'],
+  ['KNIGHT','Games'],['CHECKMATE','Games'],['PUZZLE','Games'],['TROPHY','Games'],['STREAK','Games']
+];
+let scCur=['',''],scStreak=0;
+function shuffleWord(w){
+  let arr=w.split('');
+  for(let k=0;k<8;k++){arr.sort(()=>Math.random()-0.5);if(arr.join('')!==w)break;}
+  return arr.join('');
+}
+function newScramble(){
+  scCur=WORDS[Math.floor(Math.random()*WORDS.length)];
+  $('scCat').textContent='Category: '+scCur[1];
+  $('scWord').textContent=shuffleWord(scCur[0]);
+  $('scInput').value='';$('scStatus').textContent='';
+  $('scStreak').textContent='Streak: '+scStreak;
+}
+$('scForm').onsubmit=e=>{
+  e.preventDefault();
+  const guess=$('scInput').value.trim().toUpperCase();
+  if(!guess)return;
+  if(guess===scCur[0]){
+    scStreak++;checkStreak(scStreak);
+    $('scStatus').textContent='Nailed it! '+scCur[0];$('scStatus').className='status';
+    addXP(10,'Word Scramble');sfx('score');
+    setTimeout(newScramble,700);
+  }else{
+    scStreak=0;$('scStreak').textContent='Streak: 0';
+    $('scStatus').textContent='Not quite — try again!';$('scStatus').className='status bad';sfx('miss');
+  }
+};
+$('scHint').onclick=()=>{$('scStatus').textContent='Hint: starts with "'+scCur[0].slice(0,2)+'" ('+scCur[0].length+' letters)';$('scStatus').className='status';sfx('click')};
+$('scSkip').onclick=()=>{scStreak=0;$('scStatus').textContent='Was: '+scCur[0];$('scStatus').className='status bad';setTimeout(newScramble,650)};
+newScramble();
+
+// 3) WORD GUESS (HANGMAN)
+let hmTarget='',hmCat='',hmGuessed=new Set(),hmLives=6;
+function drawHm(){
+  $('hmCat').textContent='Category: '+hmCat;
+  $('hmLives').textContent='♥'.repeat(hmLives)+'♡'.repeat(6-hmLives);
+  $('hmSlots').replaceChildren();
+  let won=true;
+  for(const ch of hmTarget){
+    const d=document.createElement('div');d.className='slot';
+    if(hmGuessed.has(ch)||hmLives===0)d.textContent=ch;
+    else won=false;
+    $('hmSlots').append(d);
+  }
+  if(won){$('hmStatus').textContent='You guessed it! +15 XP';$('hmStatus').className='status';addXP(15,'Word Guess');sfx('score');disableHm()}
+  else if(hmLives===0){$('hmStatus').textContent='Out of tries! Word was '+hmTarget;$('hmStatus').className='status bad';sfx('miss');disableHm()}
+}
+function disableHm(){[...$('hmKbd').children].forEach(b=>b.disabled=true)}
+function guessLetter(ch,btn){
+  if(hmGuessed.has(ch)||hmLives===0)return;
+  hmGuessed.add(ch);
+  if(btn)btn.disabled=true;
+  if(hmTarget.includes(ch)){if(btn)btn.classList.add('hit');sfx('click')}
+  else{hmLives--;if(btn)btn.classList.add('miss');sfx('miss')}
+  drawHm();
+}
+function newHm(){
+  const pair=WORDS[Math.floor(Math.random()*WORDS.length)];
+  hmTarget=pair[0];hmCat=pair[1];hmGuessed=new Set();hmLives=6;
+  $('hmStatus').textContent='';
+  $('hmKbd').replaceChildren();
+  for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
+    const b=document.createElement('button');b.className='key';b.textContent=ch;
+    b.onclick=()=>guessLetter(ch,b);
+    $('hmKbd').append(b);
+  }
+  drawHm();
+}
+$('hmNew').onclick=newHm;
+newHm();
+
+// 4) MATH SPRINT
+let maAns=0,maScore=0,maStreak=0,maLeft=60,maTimer=null,maBest=+(window.OrbitStorage.getItem(key('maBest'))||0);
+$('maBest').textContent=maBest;
+function nextMath(){
+  const diff=$('maDiff').value;
+  const max=diff==='easy'?12:diff==='med'?25:45;
+  const ops=diff==='easy'?['+','-']:['+','-','×','÷'];
+  const op=ops[Math.floor(Math.random()*ops.length)];
+  let a=1+Math.floor(Math.random()*max),b=1+Math.floor(Math.random()*max);
+  if(op==='-'){if(b>a)[a,b]=[b,a];maAns=a-b}
+  else if(op==='×'){a=2+Math.floor(Math.random()*(diff==='hard'?18:12));b=2+Math.floor(Math.random()*12);maAns=a*b}
+  else if(op==='÷'){b=2+Math.floor(Math.random()*11);maAns=2+Math.floor(Math.random()*12);a=b*maAns}
+  else{maAns=a+b}
+  $('maQ').textContent=a+' '+op+' '+b+' = ?';
+  $('maInput').value='';$('maInput').focus();
+}
+$('maStart').onclick=()=>{
+  clearInterval(maTimer);maScore=0;maStreak=0;maLeft=60;
+  $('maScore').textContent='0';$('maStreak').textContent='0';$('maStatus').textContent='';
+  $('maInput').disabled=false;$('maSubmit').disabled=false;
+  nextMath();
+  maTimer=setInterval(()=>{
+    maLeft-=0.2;
+    $('maTimer').textContent=Math.max(0,Math.ceil(maLeft))+'s';
+    $('maBar').style.width=Math.max(0,(maLeft/60)*100)+'%';
+    if(maLeft<=0){
+      clearInterval(maTimer);$('maInput').disabled=true;$('maSubmit').disabled=true;
+      $('maQ').textContent='Time! Score: '+maScore;
+      if(maScore>maBest){maBest=maScore;try{window.OrbitStorage.setItem(key('maBest'),String(maBest))}catch{}$('maBest').textContent=maBest}
+      addXP(Math.min(40,Math.max(10,maScore*2)),'Math Sprint');
+    }
+  },200);
+};
+$('maForm').onsubmit=e=>{
+  e.preventDefault();
+  if($('maInput').disabled)return;
+  const val=Number($('maInput').value);
+  if(val===maAns){
+    maStreak++;maScore+=1+Math.floor(maStreak/3);checkStreak(maStreak);
+    $('maScore').textContent=maScore;$('maStreak').textContent=maStreak;
+    $('maStatus').textContent='Correct!';$('maStatus').className='status';sfx('score');
+  }else{
+    maStreak=0;$('maStreak').textContent='0';
+    $('maStatus').textContent='Oops — was '+maAns;$('maStatus').className='status bad';sfx('miss');
+  }
+  nextMath();
+};
+})();
+</script>
+
+<script src="../../orbit-quality.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+NILE ATLAS — ACCOUNT SETUP
+
+This package requires your own Firebase project. Sign-in and the admin panel cannot work until setup is complete.
+
+1. Create a Firebase project and register a web app. Paste its web configuration into firebase-config.js. This configuration is public, not a password; never place service account keys in this file.
+2. In Authentication > Sign-in method, enable Email/Password and Google. Configure a support email if requested.
+3. In Authentication > Settings > Authorized domains, add your Cloudflare Workers or Pages hostname and any custom domain. Use HTTPS. Google popup sign-in also needs a compatible browser and an authorized domain.
+4. Create a Cloud Firestore database. In its Rules tab, publish the exact rules in firestore.rules. These rules allow everyone to read the announcement and topic notes and only the verified email junesworldb960@gmail.com to edit them. Do not leave test-mode rules enabled.
+5. Upload index.html, auth.js, curation.js, firebase-config.js and textbook.pdf together as the static assets for the existing Cloudflare project. firestore.rules and this setup guide may be kept outside the published directory.
+6. Sign in using Google as junesworldb960@gmail.com, or create an email/password account with that exact address and verify it using the email link. Use Refresh verification after returning. The admin panel then lets the owner publish or clear an announcement and add, revise or remove a sourced note from any topic. Apply the included Firestore rules when upgrading an existing deployment.
+
+Account sign-in requires network access. Existing notes, bookmarks and quiz progress stay local to each browser; they are not synchronized across devices or separated by account. No passwords are stored in the HTML. Account authentication and announcements require a configured Firebase project; the package does not provision one automatically.

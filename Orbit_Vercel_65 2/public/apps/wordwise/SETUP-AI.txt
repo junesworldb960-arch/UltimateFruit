@@ -1,0 +1,106 @@
+WORDWISE AI — CLOUDFLARE PAGES SETUP
+
+The logo is now a square: light-green person, dark-green background.
+All 19 games, word data and existing learning features are retained.
+
+QUICK SETUP
+1. In your Cloudflare Pages project, open Settings > Variables and Secrets.
+2. Add these two encrypted secrets for the Production environment:
+   OPENAI_API_KEY   Your OpenAI project API key with available API credits.
+   CHAT_ACCESS_CODE A separate passphrase you choose, at least 12 characters.
+   Use Encrypt/Secret for both. Do not paste the API key into the HTML or chat.
+3. Create a new Production deployment and upload this complete ZIP.
+   index.html, _worker.js and _routes.json must remain at the ZIP's top level.
+   If you have not deployed the ZIP yet, you can upload it first, add the
+   secrets, then deploy it again so the new deployment receives the secrets.
+4. Open AI Companion in Wordwise and enter your CHAT_ACCESS_CODE to connect.
+   Give this code only to people you want to use your site's AI connection.
+   Games and other learning tools do not require this code.
+
+WHERE TO GET AN API KEY
+Open the OpenAI developer platform, create or choose a project, and create
+an API key. Make sure the project has API access and available credits.
+Your ChatGPT website login does not configure the API key for this app.
+You do not need to send your API key to ChatGPT or put it in any download.
+
+WHAT IS IN THIS ZIP
+index.html    The complete Wordwise app, including offline corpus and games.
+_worker.js    Cloudflare Pages advanced-mode chat backend. Keep this name.
+_routes.json  Runs the Worker for /api/* while other assets stay static.
+SETUP-AI.txt  These instructions.
+README.txt    Game list, features, offline use and controls.
+
+NEW FEATURES
+- Square person logo and matching browser-tab icon.
+- AI Companion sidebar page and a shortcut from Today.
+- Just chat, Word coach, Big questions, Writing help and Quiz me modes.
+- Concise/detailed replies and beginner/intermediate/advanced English levels.
+- Eight saved chats, up to 60 messages per chat, with retry and stop controls.
+- Latest 20 messages, bounded to 24,000 characters, sent as context.
+- AI Notebook: bookmark up to 50 replies and search or copy them.
+- Read replies aloud using your browser's voices; Stop reading control.
+- Word-of-the-day and philosophical-question conversation starters.
+- Quiz my collected words: prepares a prompt using up to eight saved words.
+- Offline Word spotlight with frequency, IPA, hearing and Word Lab lookup.
+- Prompts are prepared for review first; Send starts the AI request.
+- Chat history and notebook are kept with the current local Wordwise profile.
+
+MODEL
+Default: gpt-5.6-terra, through OpenAI's Responses API.
+Optional Cloudflare text variable OPENAI_MODEL can select another Responses-
+compatible text model available to your OpenAI project. The default uses
+reasoning effort none for conversational latency. Other configured models
+use their own default reasoning settings. The request caps output at 900
+or 1,600 tokens depending on the selected reply length.
+
+PRIVACY AND ACCESS
+The OpenAI key stays in the Worker environment. The browser receives no key.
+The separate chat code unlocks an eight-hour Secure, HttpOnly session cookie.
+The chat code is not stored in HTML, localStorage or conversation history.
+Your messages and recent conversation context are sent to OpenAI when you
+press Send. The app does not send your other profiles, question answers,
+workspace notes or word collection automatically. Starter prompts show any
+selected word data before you send it. OpenAI requests set store:false;
+that setting does not promise zero provider-side retention.
+No web search, remote file access or app-control tools are enabled for AI.
+AI text is rendered as escaped plain text. It can still be mistaken.
+
+API USAGE
+AI replies use your OpenAI API credits. The site chat code gates paid requests.
+There are best-effort per-instance limits: eight chat requests and six unlock
+attempts per IP per minute. These counters can reset or vary across instances;
+they are not a global spending cap. Check your project's usage and limits.
+Stop cancels the browser request; it does not guarantee zero API usage charges.
+
+OFFLINE USE AND LIMITS
+Opening index.html locally still gives you the existing word tools and games.
+AI needs the full ZIP deployed to Cloudflare with both secrets configured.
+A server-free HTML file cannot keep a shared OpenAI API key secret.
+Chat/profile progress remains browser-local, not a cloud-synced account.
+Local storage limits and browser clearing can affect retained history.
+
+TROUBLESHOOTING
+"Setup needed": add both encrypted secrets and redeploy.
+"Backend unavailable": upload the complete ZIP, not only index.html.
+"Passcode not correct": enter CHAT_ACCESS_CODE, not your OpenAI key.
+"Check API key/model access": check your project key and model permissions.
+"Quota or rate limit": check available API credits/limits or wait and retry.
+If you use a Cloudflare preview URL, add secrets to Preview and redeploy there.
+Adding secrets after a deployment requires another deployment to apply them.
+If you later download edited HTML from the content editor, replace index.html
+in this ZIP with that export while retaining _worker.js and _routes.json.
+
+VALIDATION
+Existing games, complete corpus, chat storage, retry/stop, profile isolation,
+HTML export and Worker request/session behavior were tested. Network tests
+used simulated OpenAI responses; no real API key was supplied and no paid
+live model request was made. After setup, send a short message to verify your
+own OpenAI account, credits and Cloudflare deployment together.
+
+OFFICIAL REFERENCES
+https://developers.cloudflare.com/pages/functions/advanced-mode/
+https://developers.cloudflare.com/pages/functions/bindings/
+https://developers.cloudflare.com/pages/get-started/direct-upload/
+https://developers.openai.com/api/reference/overview
+https://developers.openai.com/api/docs/guides/text
+https://developers.openai.com/api/docs/models/gpt-5.6-terra

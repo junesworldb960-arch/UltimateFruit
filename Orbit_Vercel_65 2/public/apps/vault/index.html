@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../../account.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Arcade Vault — 8 High-Quality Neon Arcade Games</title>
+<style>
+:root{--bg:#060a14;--card:#0e1729;--line:#223557;--ink:#ebf3ff;--mut:#8fa8cf;--a:#7ef2c8;--b:#9b8cff;--c:#ff7fa8;--g:#ffd166}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(ellipse at 20% 0,#14254a 0,transparent 48%),radial-gradient(ellipse at 85% 90%,#1e1238 0,transparent 46%),var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh;padding:16px 14px 68px}
+.wrap{max-width:980px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+header h1{font-size:clamp(22px,4vw,30px);background:linear-gradient(90deg,var(--a),var(--b),var(--g));-webkit-background-clip:text;color:transparent}
+header .sp{flex:1}
+a.btn,button,select{background:#16243d;color:var(--ink);border:1px solid #2e4873;border-radius:9px;padding:8px 12px;font:600 12px system-ui;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:transform .1s,background .15s,border-color .15s}
+a.btn:hover,button:hover{background:#22375c;border-color:var(--a)}
+button:active{transform:scale(.96)}
+button.pri{background:linear-gradient(135deg,var(--a),#4fd1c5) no-repeat;background-clip:padding-box;color:#06131c;border-color:transparent;font-weight:800}
+button.pri:hover{filter:brightness(1.08)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tab{background:#0f192d;border:1px solid var(--line);color:var(--mut);font-weight:700}
+.tab.on{background:var(--a);color:#06131c;border-color:var(--a);box-shadow:0 0 18px rgba(126,242,200,.28)}
+.panel{display:none;background:linear-gradient(180deg,#101a2f,#0b1324) no-repeat;background-clip:padding-box;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 16px 40px #0008}
+.panel.on{display:block}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.sp{flex:1}
+canvas{display:block;width:100%;max-width:560px;height:auto;border-radius:12px;border:1px solid #2c4570;background:#040812;margin:6px auto;touch-action:none;box-shadow:0 0 28px rgba(0,0,0,.55),inset 0 0 24px rgba(126,242,200,.04)}
+.mut{color:var(--mut);font-size:12px;text-align:center;margin-top:6px}
+.g2048{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:10px auto;background:#091020;padding:10px;border-radius:12px;border:1px solid var(--line);touch-action:none}
+.tile{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font:800 22px system-ui;background:#142038;color:#fff;transition:transform .1s ease,background .12s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.tile.pop{animation:tpop .16s ease}
+@keyframes tpop{0%{transform:scale(.82)}65%{transform:scale(1.08)}100%{transform:scale(1)}}
+.dpad{display:grid;grid-template-columns:repeat(3,54px);gap:6px;justify-content:center;margin-top:8px}
+.dpad button{height:44px;justify-content:center;font-size:16px}
+.aimBox{position:relative;height:300px;border-radius:12px;background:radial-gradient(circle at 50% 50%,#0e1930,#040812);border:1px solid #2c4570;overflow:hidden;max-width:560px;margin:8px auto;cursor:crosshair}
+.coreWrap{position:relative;display:flex;justify-content:center;margin:14px auto;height:170px}
+.core{width:144px;height:144px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:56px;background:radial-gradient(circle,#a8ffdf,#2762a8 62%,#0c172b);border:3px solid #7ef2c8;box-shadow:0 0 42px rgba(126,242,200,.48),inset 0 0 24px rgba(255,255,255,.3);cursor:pointer;user-select:none;transition:transform .07s}
+.core:active{transform:scale(.91)}
+.floatPop{position:absolute;pointer-events:none;font:800 18px system-ui;color:#ffd166;text-shadow:0 2px 10px #000;animation:fup .75s ease-out forwards}
+@keyframes fup{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-54px) scale(1.2)}}
+.badge{font:700 11px monospace;color:var(--a);background:#142440;padding:4px 10px;border-radius:99px;border:1px solid #2e4b78}
+</style>
+
+<script src="../../orbit-quality.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🕹 Orbit Arcade Vault</h1>
+    <span class="badge">8 PRO GAMES · SFX + PARTICLES</span>
+    <span class="sp"></span>
+    <a class="btn" href="../../index.html">← Nexus</a>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="brk">🧱 Breakout</button>
+    <button class="tab" data-t="flap">🐦 Flappy Orbit</button>
+    <button class="tab" data-t="pong">🏓 Neon Pong</button>
+    <button class="tab" data-t="g2048">🔢 2048</button>
+    <button class="tab" data-t="met">☄ Meteor Dodge</button>
+    <button class="tab" data-t="rx">⚡ Reaction Pro</button>
+    <button class="tab" data-t="aim">🎯 Aim Trainer</button>
+    <button class="tab" data-t="idle">💎 Energy Core</button>
+  </div>
+
+  <section class="panel on" data-p="brk">
+    <div class="row"><strong id="brkInfo">Score: 0 · Lv 1 · Lives: 3 · Best: 0</strong><span class="sp"></span><button class="pri" id="brkStart">Start / Restart</button></div>
+    <canvas id="brkCv" width="520" height="360"></canvas>
+    <p class="mut">Mouse/touch or hold <b>← / →</b> (or A/D). Press <b>Space</b> to launch.</p>
+  </section>
+
+  <section class="panel" data-p="flap">
+    <div class="row"><strong id="flInfo">Score: 0 · Best: 0</strong><span class="sp"></span><button class="pri" id="flStart">Play / Reset</button></div>
+    <canvas id="flCv" width="420" height="380"></canvas>
+    <p class="mut">Click/tap canvas or press <b>Space / ↑</b> to boost through neon gates.</p>
+  </section>
+
+  <section class="panel" data-p="pong">
+    <div class="row">
+      <strong id="pgInfo">You 0 — 0 AI</strong>
+      <span class="sp"></span>
+      <select id="pgDiff" aria-label="AI Difficulty">
+        <option value="0.06">AI: Easy</option>
+        <option value="0.09" selected>AI: Pro</option>
+        <option value="0.145">AI: Insane</option>
+      </select>
+      <button class="pri" id="pgStart">New Match</button>
+    </div>
+    <canvas id="pgCv" width="540" height="340"></canvas>
+    <p class="mut">Move mouse/touch vertically or hold <b>W / S</b> / <b>↑ / ↓</b>.</p>
+  </section>
+
+  <section class="panel" data-p="g2048">
+    <div class="row"><strong id="g2Info">Score: 0 · Best: 0</strong><span class="sp"></span><button class="pri" id="g2New">New Board</button></div>
+    <div class="g2048" id="g2Grid"></div>
+    <div class="dpad"><span></span><button data-d="up">▲</button><span></span><button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button></div>
+    <p class="mut">Use Arrow / WASD keys, swipe the board, or tap the D-pad.</p>
+  </section>
+
+  <section class="panel" data-p="met">
+    <div class="row"><strong id="mtInfo">Time: 0.0s · Best: 0.0s</strong><span class="sp"></span><button class="pri" id="mtStart">Launch</button></div>
+    <canvas id="mtCv" width="520" height="360"></canvas>
+    <p class="mut">Mouse/touch or hold <b>← / →</b> (or A/D) to dodge incoming meteors.</p>
+  </section>
+
+  <section class="panel" data-p="rx">
+    <div class="row"><strong id="rxInfo">Best: -- ms · Avg: -- ms</strong><span class="sp"></span><button class="pri" id="rxStart">Start Test</button></div>
+    <div id="rxPad" style="height:220px;border-radius:14px;background:#1a2b4d;border:1px solid #355080;display:flex;align-items:center;justify-content:center;font:800 24px system-ui;cursor:pointer;user-select:none;text-align:center;padding:12px">Press Start Test</div>
+    <p class="mut" id="rxHist">Recent: —</p>
+  </section>
+
+  <section class="panel" data-p="aim">
+    <div class="row"><strong id="amInfo">Hits: 0 · Acc: 100% · 20s · Best: 0</strong><span class="sp"></span><button class="pri" id="amStart">Start 20s</button></div>
+    <div class="aimBox" id="amBox"></div>
+    <p class="mut">Click glowing targets fast — smaller targets give bonus streak points!</p>
+  </section>
+
+  <section class="panel" data-p="idle">
+    <div class="row"><strong id="idInfo">Energy: 0 · Click: +1 · Per sec: 0</strong><span class="sp"></span><button id="idReset">Reset</button></div>
+    <div class="coreWrap" id="coreWrap"><div class="core" id="idCore">💎</div></div>
+    <div class="row" style="justify-content:center">
+      <button class="pri" id="idU0">Tap Amp (+1/click) — 20</button>
+      <button class="pri" id="idU1">Auto-Miner (+1/s) — 15</button>
+      <button class="pri" id="idU2">Plasma Drill (+5/s) — 80</button>
+      <button class="pri" id="idU3">Warp Core (+25/s) — 350</button>
+      <button class="pri" id="idU4">Dyson Ring (+120/s) — 1600</button>
+    </div>
+    <p class="mut">Progress autosaves to your Nexus account.</p>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const activeTab=()=>document.querySelector('#tabs .tab.on')?.dataset.t;
+const sk=k=>window.NexusAccount?.scope?window.NexusAccount.scope('ov_'+k):'ov_'+k;
+const sfx=k=>window.OrbitSFX?.play(k);
+const xp=(n,lbl)=>window.NexusAccount?.awardXP?.(n,lbl);
+const getNum=(k,d=0)=>{const v=Number(window.OrbitStorage.getItem(sk(k)));return Number.isFinite(v)?v:d};
+const setNum=(k,v)=>{try{window.OrbitStorage.setItem(sk(k),String(v))}catch{}};
+
+// Shared keyboard state
+const keys=new Set();
+addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());keys.add(e.key);});
+addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());keys.delete(e.key);});
+
+// Starfield helper for crisp space atmosphere
+const stars=Array.from({length:48},()=>({x:Math.random(),y:Math.random(),s:0.8+Math.random()*1.6,v:0.0005+Math.random()*0.0014}));
+function drawStars(ctx,w,h,speed=1){
+  ctx.fillStyle='rgba(215,235,255,0.45)';
+  for(const st of stars){
+    st.y+=st.v*speed;if(st.y>1)st.y=0;
+    ctx.fillRect(st.x*w,st.y*h,st.s,st.s);
+  }
+}
+function spawnP(arr,x,y,col,n=12,spd=3.2){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,s=0.6+Math.random()*spd;
+    arr.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,col,r:1.8+Math.random()*2.6});
+  }
+}
+function stepP(arr,ctx){
+  for(let i=arr.length-1;i>=0;i--){
+    const p=arr[i];p.x+=p.vx;p.y+=p.vy;p.life-=0.038;
+    if(p.life<=0){arr.splice(i,1);continue;}
+    ctx.globalAlpha=p.life;ctx.fillStyle=p.col;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function drawOverlay(ctx,w,h,title,sub){
+  ctx.fillStyle='rgba(4,8,18,0.68)';ctx.fillRect(0,0,w,h);
+  ctx.textAlign='center';
+  ctx.fillStyle='#7ef2c8';ctx.font='800 28px system-ui';ctx.fillText(title,w/2,h/2-12);
+  ctx.fillStyle='#cddcf5';ctx.font='600 14px system-ui';ctx.fillText(sub,w/2,h/2+18);
+  ctx.textAlign='left';
+}
+
+document.querySelectorAll('#tabs .tab').forEach(t=>t.onclick=()=>{
+  sfx('click');
+  document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.dataset.p===t.dataset.t));
+});
+
+// ===== 1. BREAKOUT PRO =====
+const bCv=$('brkCv'),bC=bCv.getContext('2d');
+let bOn=false,bOver=false,bPad=260,bx=260,by=290,bvx=3.3,bvy=-3.6,bScore=0,bLives=3,bLv=1,bCombo=0,bBest=getNum('brk',0),bShake=0,bricks=[],bParts=[],bTrail=[];
+function bInit(){
+  bricks=[];
+  const rows=Math.min(7,4+bLv);
+  for(let r=0;r<rows;r++)for(let c=0;c<9;c++){
+    bricks.push({x:18+c*54,y:28+r*22,w:48,h:16,alive:true,hp:r===0&&bLv>1?2:1,col:`hsl(${r*42+140},90%,62%)`});
+  }
+}
+bInit();
+function bStart(){bOn=true;bOver=false;bScore=0;bLives=3;bLv=1;bCombo=0;bx=260;by=290;bvx=3.3*(Math.random()>.5?1:-1);bvy=-3.7;bTrail=[];bParts=[];bInit();sfx('click');}
+bCv.addEventListener('pointermove',e=>{const r=bCv.getBoundingClientRect();bPad=Math.max(46,Math.min(474,(e.clientX-r.left)*520/r.width));});
+bCv.addEventListener('click',()=>{if(!bOn)bStart();});
+$('brkStart').onclick=bStart;
+addEventListener('keydown',e=>{if(activeTab()==='brk'&&e.key===' '){e.preventDefault();if(!bOn)bStart();}});
+function bLoop(){
+  if(activeTab()==='brk'){
+    if(keys.has('arrowleft')||keys.has('a'))bPad=Math.max(46,bPad-6.2);
+    if(keys.has('arrowright')||keys.has('d'))bPad=Math.min(474,bPad+6.2);
+  }
+  bC.save();
+  if(bShake>0){bC.translate((Math.random()-.5)*bShake,(Math.random()-.5)*bShake);bShake*=0.82;}
+  bC.fillStyle='#040812';bC.fillRect(0,0,520,360);
+  drawStars(bC,520,360,0.6);
+  if(bOn){
+    bTrail.push({x:bx,y:by});if(bTrail.length>10)bTrail.shift();
+    bx+=bvx;by+=bvy;
+    if(bx<8||bx>512){bvx*=-1;bx=Math.max(8,Math.min(512,bx));sfx('bounce');}
+    if(by<8){bvy*=-1;by=8;sfx('bounce');}
+    if(by>328&&by<344&&Math.abs(bx-bPad)<48&&bvy>0){
+      bvy=-Math.min(6.4,Math.abs(bvy)*1.015);bvx=(bx-bPad)*0.12;bCombo=0;
+      spawnP(bParts,bx,332,'#7ef2c8',8,2.2);sfx('bounce');
+    }
+    if(by>368){
+      bLives--;bShake=9;spawnP(bParts,bx,348,'#ff7fa8',18,3.6);sfx('explosion');
+      bx=bPad;by=280;bvx=3.3*(Math.random()>.5?1:-1);bvy=-3.7;bTrail=[];
+      if(bLives<=0){bOn=false;bOver=true;sfx('lose');if(bScore>=50)xp(Math.min(60,Math.floor(bScore/15)),'Breakout');}
+    }
+    for(const k of bricks){
+      if(k.alive&&bx+6>k.x&&bx-6<k.x+k.w&&by+6>k.y&&by-6<k.y+k.h){
+        k.hp--;bvy*=-1;bShake=3.5;bCombo++;
+        if(k.hp<=0){
+          k.alive=false;bScore+=10+Math.min(40,bCombo*2);
+          spawnP(bParts,k.x+k.w/2,k.y+k.h/2,k.col,12,3.4);sfx('pop');
+        }else{sfx('hit');spawnP(bParts,k.x+k.w/2,k.y+k.h/2,'#fff',6,2);}
+        if(bScore>bBest){bBest=bScore;setNum('brk',bBest);}
+        break;
+      }
+    }
+    if(bricks.every(k=>!k.alive)){bLv++;sfx('win');xp(25,'Breakout Clear');bInit();bx=bPad;by=280;bvy=-Math.min(6.2,3.7+bLv*0.2);}
+  }
+  for(const k of bricks){
+    if(!k.alive)continue;
+    bC.fillStyle=k.col;bC.fillRect(k.x,k.y,k.w,k.h);
+    if(k.hp>1){bC.strokeStyle='#fff';bC.lineWidth=2;bC.strokeRect(k.x+1,k.y+1,k.w-2,k.h-2);}
+  }
+  bTrail.forEach((p,i)=>{bC.fillStyle=`rgba(255,209,102,${i/bTrail.length*0.4})`;bC.beginPath();bC.arc(p.x,p.y,5*(i/bTrail.length),0,Math.PI*2);bC.fill();});
+  bC.shadowColor='#7ef2c8';bC.shadowBlur=12;bC.fillStyle='#7ef2c8';bC.fillRect(bPad-44,334,88,10);bC.shadowBlur=0;
+  bC.shadowColor='#ffd166';bC.shadowBlur=10;bC.fillStyle='#ffd166';bC.beginPath();bC.arc(bx,by,7,0,Math.PI*2);bC.fill();bC.shadowBlur=0;
+  stepP(bParts,bC);
+  if(!bOn)drawOverlay(bC,520,360,bOver?'GAME OVER':'NEON BREAKOUT',bOver?`Score ${bScore} · Click or press Space to retry`:'Click or press Space to launch');
+  bC.restore();
+  $('brkInfo').textContent=`Score: ${bScore} · Lv ${bLv} · Lives: ${bLives} · Best: ${bBest}`;
+  requestAnimationFrame(bLoop);
+}
+requestAnimationFrame(bLoop);
+
+// ===== 2. FLAPPY ORBIT PRO =====
+const fCv=$('flCv'),fC=fCv.getContext('2d');
+let fOn=false,fOver=false,fy=190,fvy=0,fGates=[],fScore=0,fBest=getNum('flap',0),fTick=0,fParts=[];
+function fReset(){fOn=true;fOver=false;fy=185;fvy=-4.8;fGates=[];fScore=0;fTick=0;fParts=[];sfx('click');}
+function fJump(){if(!fOn)fReset();else{fvy=-5.6;spawnP(fParts,66,fy,'#7ef2c8',5,1.8);sfx('bounce');}}
+fCv.onclick=fJump;$('flStart').onclick=fReset;
+addEventListener('keydown',e=>{if(activeTab()==='flap'&&(e.key===' '||e.key==='ArrowUp')){e.preventDefault();fJump();}});
+function fLoop(){
+  fC.fillStyle='#040812';fC.fillRect(0,0,420,380);
+  drawStars(fC,420,380,fOn?1.6:0.5);
+  if(fOn){
+    fTick++;fvy+=0.26;fy+=fvy;
+    if(fTick%82===0)fGates.push({x:420,gap:78+Math.random()*175,pass:false});
+    for(let i=fGates.length-1;i>=0;i--){
+      const g=fGates[i];g.x-=2.8+Math.min(1.6,fScore*0.04);
+      if(!g.pass&&g.x<78){g.pass=true;fScore++;sfx('score');if(fScore>fBest){fBest=fScore;setNum('flap',fBest);if(fScore%5===0)xp(15,'Flappy Orbit');}}
+      if(g.x<-44){fGates.splice(i,1);continue;}
+      if(88>g.x&&68<g.x+38&&(fy-10<g.gap-54||fy+10>g.gap+54)){fOn=false;fOver=true;spawnP(fParts,78,fy,'#ff7fa8',22,4);sfx('explosion');}
+    }
+    if(fy<0||fy>380){fOn=false;fOver=true;spawnP(fParts,78,Math.max(10,Math.min(370,fy)),'#ff7fa8',22,4);sfx('explosion');}
+  }
+  fGates.forEach(g=>{
+    fC.fillStyle='#7b6cf6';fC.fillRect(g.x,0,38,g.gap-54);fC.fillRect(g.x,g.gap+54,38,380);
+    fC.fillStyle='#a89cff';fC.fillRect(g.x-3,g.gap-64,44,10);fC.fillRect(g.x-3,g.gap+54,44,10);
+  });
+  stepP(fParts,fC);
+  fC.save();fC.translate(78,fy);fC.rotate(Math.max(-0.5,Math.min(0.6,fvy*0.06)));
+  fC.shadowColor='#7ef2c8';fC.shadowBlur=12;fC.fillStyle='#7ef2c8';fC.beginPath();fC.arc(0,0,12,0,Math.PI*2);fC.fill();
+  fC.shadowBlur=0;fC.fillStyle='#06131c';fC.beginPath();fC.arc(4,-3,2.6,0,Math.PI*2);fC.fill();
+  fC.restore();
+  if(!fOn)drawOverlay(fC,420,380,fOver?'CRASHED':'FLAPPY ORBIT',fOver?`Score ${fScore} · Tap or Space to fly again`:'Tap or press Space to launch');
+  $('flInfo').textContent=`Score: ${fScore} · Best: ${fBest}`;
+  requestAnimationFrame(fLoop);
+}
+requestAnimationFrame(fLoop);
+
+// ===== 3. NEON PONG PRO =====
+const pCv=$('pgCv'),pC=pCv.getContext('2d');
+let pOn=false,p1=170,p2=170,pbx=270,pby=170,pvx=4.4,pvy=2.6,ps1=0,ps2=0,pParts=[],pTrail=[];
+pCv.addEventListener('pointermove',e=>{const r=pCv.getBoundingClientRect();p1=Math.max(36,Math.min(304,(e.clientY-r.top)*340/r.height));});
+function pStart(){pOn=true;ps1=0;ps2=0;pbx=270;pby=170;pvx=4.4;pvy=(Math.random()-.5)*4;pTrail=[];sfx('click');}
+pCv.onclick=()=>{if(!pOn)pStart();};
+$('pgStart').onclick=pStart;
+function pLoop(){
+  if(activeTab()==='pong'){
+    if(keys.has('arrowup')||keys.has('w'))p1=Math.max(36,p1-6);
+    if(keys.has('arrowdown')||keys.has('s'))p1=Math.min(304,p1+6);
+  }
+  pC.fillStyle='#040812';pC.fillRect(0,0,540,340);
+  pC.strokeStyle='rgba(126,242,200,0.18)';pC.setLineDash([8,10]);pC.beginPath();pC.moveTo(270,0);pC.lineTo(270,340);pC.stroke();pC.setLineDash([]);
+  const aiRate=Number($('pgDiff').value)||0.09;
+  if(pOn){
+    pTrail.push({x:pbx,y:pby});if(pTrail.length>10)pTrail.shift();
+    pbx+=pvx;pby+=pvy;
+    if(pby<8||pby>332){pvy*=-1;pby=Math.max(8,Math.min(332,pby));sfx('bounce');}
+    p2+=(pby-p2)*aiRate;
+    if(pbx<28&&pbx>12&&Math.abs(pby-p1)<44&&pvx<0){pvx=Math.min(9.5,Math.abs(pvx)*1.05);pvy=(pby-p1)*0.15;spawnP(pParts,24,pby,'#7ef2c8',10,3);sfx('hit');}
+    if(pbx>512&&pbx<528&&Math.abs(pby-p2)<44&&pvx>0){pvx=-Math.min(9.5,Math.abs(pvx)*1.05);pvy=(pby-p2)*0.15;spawnP(pParts,516,pby,'#ff7fa8',10,3);sfx('hit');}
+    if(pbx<0){ps2++;pbx=270;pby=170;pvx=4.4;pvy=(Math.random()-.5)*4;pTrail=[];sfx('lose');}
+    if(pbx>540){ps1++;pbx=270;pby=170;pvx=-4.4;pvy=(Math.random()-.5)*4;pTrail=[];sfx('score');if(ps1===5){xp(30,'Pong Win');sfx('win');}}
+  }
+  pTrail.forEach((p,i)=>{pC.fillStyle=`rgba(255,209,102,${i/pTrail.length*0.35})`;pC.beginPath();pC.arc(p.x,p.y,5*(i/pTrail.length),0,Math.PI*2);pC.fill();});
+  pC.shadowColor='#7ef2c8';pC.shadowBlur=10;pC.fillStyle='#7ef2c8';pC.fillRect(14,p1-36,10,72);
+  pC.shadowColor='#ff7fa8';pC.fillStyle='#ff7fa8';pC.fillRect(516,p2-36,10,72);
+  pC.shadowColor='#ffd166';pC.fillStyle='#ffd166';pC.beginPath();pC.arc(pbx,pby,7,0,Math.PI*2);pC.fill();pC.shadowBlur=0;
+  stepP(pParts,pC);
+  if(!pOn)drawOverlay(pC,540,340,'NEON PONG','Click canvas or press New Match');
+  $('pgInfo').textContent=`You ${ps1} — ${ps2} AI`;
+  requestAnimationFrame(pLoop);
+}
+requestAnimationFrame(pLoop);
+
+// ===== 4. 2048 PRO (SWIPE + MERGE POP) =====
+let g2=[],g2Score=0,g2Best=getNum('2048',0),g2Merged=new Set();
+function g2Add(){const e=[];g2.forEach((v,i)=>{if(!v)e.push(i);});if(e.length)g2[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4;}
+function g2Init(){g2=Array(16).fill(0);g2Score=0;g2Merged.clear();g2Add();g2Add();g2Draw();sfx('click');}
+function g2HasMoves(){
+  for(let i=0;i<16;i++){
+    if(!g2[i])return true;
+    if(i%4<3&&g2[i]===g2[i+1])return true;
+    if(i<12&&g2[i]===g2[i+4])return true;
+  }
+  return false;
+}
+function g2Draw(){
+  const cols={0:'#142038',2:'#213554',4:'#2a4770',8:'#3f6ea6',16:'#6050a8',32:'#8b4fa8',64:'#c44d80',128:'#e08c45',256:'#e6b843',512:'#69c487',1024:'#47b8c9',2048:'#7ef2c8'};
+  $('g2Grid').innerHTML=g2.map((v,i)=>`<div class="tile${g2Merged.has(i)?' pop':''}" style="background:${cols[v]||'#ff7fa8'};color:${v>=256?'#08131c':'#fff'}">${v||''}</div>`).join('');
+  const over=!g2HasMoves();
+  $('g2Info').textContent=`Score: ${g2Score} · Best: ${g2Best}${over?' · NO MOVES':''}`;
+}
+function slideLine(l){
+  let a=l.filter(Boolean),merged=[];
+  for(let i=0;i<a.length-1;i++){
+    if(a[i]===a[i+1]){
+      a[i]*=2;g2Score+=a[i];merged.push(i);
+      if(g2Score>g2Best){g2Best=g2Score;setNum('2048',g2Best);}
+      a[i+1]=0;
+    }
+  }
+  const out=a.filter(Boolean);while(out.length<4)out.push(0);return {out,merged};
+}
+function g2Move(d){
+  const old=g2.join(',');g2Merged.clear();let anyMerge=false;
+  for(let r=0;r<4;r++){
+    let idxs=d==='left'?[r*4,r*4+1,r*4+2,r*4+3]:d==='right'?[r*4+3,r*4+2,r*4+1,r*4]:d==='up'?[r,r+4,r+8,r+12]:[r+12,r+8,r+4,r];
+    const {out,merged}=slideLine(idxs.map(i=>g2[i]));
+    idxs.forEach((idx,k)=>{g2[idx]=out[k];if(merged.includes(k)){g2Merged.add(idx);anyMerge=true;}});
+  }
+  if(g2.join(',')!==old){g2Add();g2Draw();sfx(anyMerge?'pop':'click');if(!g2HasMoves()){sfx('lose');if(g2Score>=200)xp(25,'2048 Run');}}
+}
+$('g2New').onclick=g2Init;
+document.querySelectorAll('.dpad button[data-d]').forEach(b=>b.onclick=()=>g2Move(b.dataset.d));
+let sx=0,sy=0;
+$('g2Grid').addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;});
+$('g2Grid').addEventListener('pointerup',e=>{
+  const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)<24)return;
+  if(Math.abs(dx)>Math.abs(dy))g2Move(dx>0?'right':'left');else g2Move(dy>0?'down':'up');
+});
+addEventListener('keydown',e=>{
+  if(activeTab()!=='g2048')return;
+  const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
+  const dir=m[e.key]||m[e.key.toLowerCase()];if(dir){e.preventDefault();g2Move(dir);}
+});
+g2Init();
+
+// ===== 5. METEOR DODGE PRO =====
+const mCv=$('mtCv'),mC=mCv.getContext('2d');
+let mOn=false,mOver=false,mx=260,mets=[],mT=0,mBest=getNum('met',0),mTick=0,mParts=[];
+mCv.addEventListener('pointermove',e=>{const r=mCv.getBoundingClientRect();mx=Math.max(18,Math.min(502,(e.clientX-r.left)*520/r.width));});
+function mStart(){mOn=true;mOver=false;mets=[];mT=0;mTick=0;mParts=[];sfx('click');}
+mCv.onclick=()=>{if(!mOn)mStart();};
+$('mtStart').onclick=mStart;
+function mLoop(){
+  if(activeTab()==='met'){
+    if(keys.has('arrowleft')||keys.has('a'))mx=Math.max(18,mx-6.5);
+    if(keys.has('arrowright')||keys.has('d'))mx=Math.min(502,mx+6.5);
+  }
+  mC.fillStyle='#040812';mC.fillRect(0,0,520,360);
+  drawStars(mC,520,360,mOn?2.4+mT*0.05:0.7);
+  if(mOn){
+    mTick++;mT+=1/60;if(mT>mBest){mBest=mT;setNum('met',mBest.toFixed(1));}
+    if(mTick%Math.max(7,22-Math.floor(mT*0.6))===0)mets.push({x:Math.random()*496+12,y:-18,vy:2.6+mT*0.18,r:10+Math.random()*13});
+    for(let i=mets.length-1;i>=0;i--){
+      const k=mets[i];k.y+=k.vy;
+      if(Math.hypot(k.x-mx,k.y-326)<k.r+11){
+        mOn=false;mOver=true;spawnP(mParts,mx,326,'#ff7fa8',26,4.5);sfx('explosion');
+        if(mT>=10)xp(Math.min(50,Math.floor(mT*1.5)),'Meteor Dodge');
+      }
+      if(k.y>385)mets.splice(i,1);
+    }
+  }
+  mets.forEach(k=>{
+    mC.shadowColor='#ff7fa8';mC.shadowBlur=10;mC.fillStyle='#ff5c8a';
+    mC.beginPath();mC.arc(k.x,k.y,k.r,0,Math.PI*2);mC.fill();
+    mC.shadowBlur=0;mC.fillStyle='#ffadc5';mC.beginPath();mC.arc(k.x-k.r*0.25,k.y-k.r*0.25,k.r*0.32,0,Math.PI*2);mC.fill();
+  });
+  mC.shadowColor='#7ef2c8';mC.shadowBlur=10;mC.fillStyle='#7ef2c8';
+  mC.beginPath();mC.moveTo(mx,312);mC.lineTo(mx-13,340);mC.lineTo(mx+13,340);mC.closePath();mC.fill();mC.shadowBlur=0;
+  stepP(mParts,mC);
+  if(!mOn)drawOverlay(mC,520,360,mOver?'SHIP DESTROYED':'METEOR DODGE',mOver?`Survived ${mT.toFixed(1)}s · Click or press Launch`:'Click canvas or press Launch');
+  $('mtInfo').textContent=`Time: ${mT.toFixed(1)}s · Best: ${Number(mBest).toFixed(1)}s`;
+  requestAnimationFrame(mLoop);
+}
+requestAnimationFrame(mLoop);
+
+// ===== 6. REACTION PRO =====
+let rxState='idle',rxT=0,rxInt=null,rxBest=getNum('rx',0),rxList=[];
+const rxUpd=()=>{
+  const avg=rxList.length?Math.round(rxList.reduce((a,b)=>a+b,0)/rxList.length):0;
+  $('rxInfo').textContent=`Best: ${rxBest?rxBest+' ms':'-- ms'} · Avg: ${avg?avg+' ms':'-- ms'}`;
+  $('rxHist').textContent='Recent: '+(rxList.length?rxList.map(x=>x+'ms').join(' · '):'—');
+};
+rxUpd();
+function rxGo(){
+  clearTimeout(rxInt);rxState='wait';
+  $('rxPad').style.background='#5f1f35';$('rxPad').textContent='WAIT FOR GREEN…';sfx('click');
+  rxInt=setTimeout(()=>{rxState='go';rxT=performance.now();$('rxPad').style.background='#1c7a57';$('rxPad').textContent='CLICK NOW!';sfx('score');},1100+Math.random()*2400);
+}
+$('rxStart').onclick=rxGo;
+$('rxPad').onclick=()=>{
+  if(rxState==='wait'){clearTimeout(rxInt);rxState='idle';$('rxPad').style.background='#1a2b4d';$('rxPad').textContent='Too early! Click to retry.';sfx('lose');}
+  else if(rxState==='go'){
+    const ms=Math.round(performance.now()-rxT);rxState='idle';rxList=[ms,...rxList].slice(0,5);
+    if(!rxBest||ms<rxBest){rxBest=ms;setNum('rx',ms);sfx('win');xp(15,'Reaction Record');}else sfx('coin');
+    $('rxPad').style.background='#1a2b4d';$('rxPad').textContent=`${ms} ms! Click to test again.`;rxUpd();
+  }else rxGo();
+};
+
+// ===== 7. AIM TRAINER PRO =====
+let amOn=false,amHits=0,amMiss=0,amLeft=20,amBest=getNum('aim',0),amInt=null;
+function amUpd(){
+  const tot=amHits+amMiss,acc=tot?Math.round(amHits/tot*100):100;
+  $('amInfo').textContent=`Hits: ${amHits} · Acc: ${acc}% · ${amLeft}s · Best: ${amBest}`;
+}
+function spawnTarget(){
+  $('amBox').innerHTML='';if(!amOn)return;
+  const sz=Math.random()<0.25?28:38;
+  const d=document.createElement('div');
+  d.style.cssText=`position:absolute;width:${sz}px;height:${sz}px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd166 28%,#ff5c8a 65%);box-shadow:0 0 18px #ff5c8a;cursor:crosshair;left:${Math.random()*(520-sz)+12}px;top:${Math.random()*(260-sz)+12}px;transition:transform .08s`;
+  d.onpointerdown=e=>{e.stopPropagation();amHits++;if(amHits>amBest){amBest=amHits;setNum('aim',amBest);}sfx('pop');amUpd();spawnTarget();};
+  $('amBox').append(d);
+}
+$('amBox').onpointerdown=()=>{if(amOn){amMiss++;sfx('hit');amUpd();}};
+$('amStart').onclick=()=>{
+  clearInterval(amInt);amOn=true;amHits=0;amMiss=0;amLeft=20;amUpd();spawnTarget();sfx('click');
+  amInt=setInterval(()=>{
+    amLeft--;amUpd();
+    if(amLeft<=0){clearInterval(amInt);amOn=false;$('amBox').innerHTML=`<div style="display:grid;place-items:center;height:100%;font:800 22px system-ui;color:#7ef2c8">Done! ${amHits} hits</div>`;sfx('win');if(amHits>=10)xp(Math.min(40,amHits),'Aim Trainer');}
+  },1000);
+};
+amUpd();
+
+// ===== 8. ENERGY CORE IDLE PRO =====
+let idE=getNum('idE',0),idP=getNum('idP',0),idClick=getNum('idClick',1),idU0=getNum('idU0',20),idU1=getNum('idU1',15),idU2=getNum('idU2',80),idU3=getNum('idU3',350),idU4=getNum('idU4',1600);
+function idSave(){setNum('idE',Math.floor(idE));setNum('idP',idP);setNum('idClick',idClick);setNum('idU0',idU0);setNum('idU1',idU1);setNum('idU2',idU2);setNum('idU3',idU3);setNum('idU4',idU4);}
+function idUpd(){
+  $('idInfo').textContent=`Energy: ${Math.floor(idE).toLocaleString()} · Click: +${idClick} · Per sec: ${idP}`;
+  $('idU0').textContent=`Tap Amp (+1/click) — ${idU0}`;
+  $('idU1').textContent=`Auto-Miner (+1/s) — ${idU1}`;
+  $('idU2').textContent=`Plasma Drill (+5/s) — ${idU2}`;
+  $('idU3').textContent=`Warp Core (+25/s) — ${idU3}`;
+  $('idU4').textContent=`Dyson Ring (+120/s) — ${idU4}`;
+}
+$('idCore').onpointerdown=e=>{
+  idE+=idClick;sfx('click');idUpd();
+  const pop=document.createElement('div');pop.className='floatPop';pop.textContent='+'+idClick;
+  const r=$('coreWrap').getBoundingClientRect();
+  pop.style.left=(e.clientX-r.left-12)+'px';pop.style.top=(e.clientY-r.top-12)+'px';
+  $('coreWrap').append(pop);setTimeout(()=>pop.remove(),760);
+};
+$('idU0').onclick=()=>{if(idE>=idU0){idE-=idU0;idClick+=1;idU0=Math.round(idU0*1.45);sfx('coin');idSave();idUpd();}};
+$('idU1').onclick=()=>{if(idE>=idU1){idE-=idU1;idP+=1;idU1=Math.round(idU1*1.35);sfx('coin');idSave();idUpd();}};
+$('idU2').onclick=()=>{if(idE>=idU2){idE-=idU2;idP+=5;idU2=Math.round(idU2*1.4);sfx('coin');idSave();idUpd();}};
+$('idU3').onclick=()=>{if(idE>=idU3){idE-=idU3;idP+=25;idU3=Math.round(idU3*1.45);sfx('coin');idSave();idUpd();}};
+$('idU4').onclick=()=>{if(idE>=idU4){idE-=idU4;idP+=120;idU4=Math.round(idU4*1.5);sfx('win');xp(20,'Dyson Ring');idSave();idUpd();}};
+$('idReset').onclick=()=>{idE=0;idP=0;idClick=1;idU0=20;idU1=15;idU2=80;idU3=350;idU4=1600;idSave();idUpd();};
+setInterval(()=>{if(idP>0){idE+=idP/10;idUpd();}},100);
+setInterval(idSave,3000);
+idUpd();
+</script>
+</body>
+</html>
