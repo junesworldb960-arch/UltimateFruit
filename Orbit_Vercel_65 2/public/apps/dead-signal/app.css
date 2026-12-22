@@ -795,3 +795,6 @@ th {
     width: 120px;
   }
 }
+
+/* Native hidden must override layout styles: otherwise the transparent pause layer blurs and intercepts the live arena. */
+[hidden]{display:none!important}
