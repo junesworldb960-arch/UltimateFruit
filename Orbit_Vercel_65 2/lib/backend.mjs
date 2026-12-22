@@ -22,7 +22,7 @@ async function startSession(req,db,u,extraCookie){
 }
 // Public Web Client ID supplied by the Orbit owner. It is not a secret.
 const GOOGLE_CLIENT_ID='96467117265-4fnk7kcb1lsm7l201crtubau1pm9bojl.apps.googleusercontent.com';
-const AUTH_BUILD='64-pages';
+const AUTH_BUILD='64-pages'; // Authentication protocol version; independent of the launcher build.
 const secureOrigin=p=>p.protocol==='https:'||(p.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(p.hostname));
 const validNonce=n=>typeof n==='string'&&/^[a-f0-9]{64}$/.test(n);
 const nonceName=(p,n)=>(p.protocol==='https:'?'__Host-nexus-google-':'nexus-google-')+n.slice(0,24);
@@ -89,6 +89,39 @@ CREATE INDEX IF NOT EXISTS google_used_nonces_expires ON google_used_nonces(expi
  initialized.add(db);
 }
 const databaseReady=db=>!!db&&typeof db.prepare==='function'&&typeof db.batch==='function';
+// Only launcher metadata is accepted here; notebook, game saves and credentials are excluded.
+const libraryApps=new Set(['voxel','four','summit','drift','chess','calculator','keystory','wordwise','nile','arcade','studio','zen','lab','christmas','arcade2','games2','lab2','mega','vault','arena2','music','trivia','riftbound','dead-signal','hyper-suite','expedition','frontier']);
+function librarySnapshot(raw){
+ if(!raw||raw.version!==1||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid request');
+ const count=v=>Number.isSafeInteger(v)?Math.max(0,Math.min(1000000,v)):0;
+ const list=v=>[...new Set((Array.isArray(v)?v:[]).filter(x=>libraryApps.has(x)))];
+ return {version:1,favorites:list(raw.favorites),counts:Object.fromEntries([...libraryApps].map(k=>[k,count(raw.counts?.[k])])),history:(Array.isArray(raw.history)?raw.history:[]).filter(x=>x&&libraryApps.has(x.id)&&Number.isSafeInteger(x.t)&&x.t>=0&&x.t<=Date.now()+86400000).slice(0,80).map(x=>({id:x.id,t:x.t})),days:Object.fromEntries(Object.entries(raw.days&&typeof raw.days==='object'&&!Array.isArray(raw.days)?raw.days:{}).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Array.isArray(v)).sort(([a],[b])=>a.localeCompare(b)).slice(-366).map(([k,v])=>[k,list(v)])),activity:Object.fromEntries([...libraryApps].filter(k=>raw.activity?.[k]&&typeof raw.activity[k]==='object').map(k=>{const r=raw.activity[k],last=Number.isSafeInteger(r.last)&&r.last>=0&&r.last<=Date.now()+86400000?r.last:0;return [k,{visits:count(r.visits),seconds:Number.isSafeInteger(r.seconds)?Math.max(0,Math.min(315360000,r.seconds)):0,last}]}))};
+}
+const libraryInitialized=new WeakSet();
+async function library(req,db,user,method){
+ if(!['GET','POST','DELETE'].includes(method))return response({error:'Method not allowed'},405);
+ if(!libraryInitialized.has(db)){
+  await db.prepare('CREATE TABLE IF NOT EXISTS nexus_library (user_id TEXT PRIMARY KEY REFERENCES users(id), snapshot TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=1), updated BIGINT NOT NULL)').run();
+  libraryInitialized.add(db);
+ }
+ if(method==='GET'){
+  const row=await db.prepare('SELECT snapshot,revision,updated FROM nexus_library WHERE user_id=?').bind(user.id).first();
+  return response(row?{snapshot:librarySnapshot(JSON.parse(row.snapshot)),revision:row.revision,updated:Number(row.updated)}:{snapshot:null,revision:0,updated:null});
+ }
+ if(method==='DELETE'){
+  const b=await body(req,1024);
+  if(!Number.isSafeInteger(b?.revision)||b.revision<1)return response({error:'Invalid revision'},400);
+  const removed=await db.prepare('DELETE FROM nexus_library WHERE user_id=? AND revision=? RETURNING revision').bind(user.id,b.revision).first();
+  return removed?response({ok:true}):response({error:'Cloud library changed. Reopen and try again.'},409);
+ }
+ const b=await body(req,160000),snapshot=librarySnapshot(b?.snapshot);
+ if(!Number.isSafeInteger(b?.revision)||b.revision<0||b.revision>=2147483647)return response({error:'Invalid revision'},400);
+ const now=Date.now(),content=JSON.stringify(snapshot);
+ const row=b.revision===0
+  ?await db.prepare('INSERT INTO nexus_library(user_id,snapshot,revision,updated) VALUES(?,?,1,?) ON CONFLICT(user_id) DO NOTHING RETURNING revision').bind(user.id,content,now).first()
+  :await db.prepare('UPDATE nexus_library SET snapshot=?,revision=revision+1,updated=? WHERE user_id=? AND revision=? RETURNING revision').bind(content,now,user.id,b.revision).first();
+ return row?response({ok:true,revision:row.revision,updated:now}):response({error:'Cloud library changed on another device. Reopen, restore and merge, then save again.'},409);
+}
 async function accounts(req,env){
  const db=env.NEXUS_DB||env.DB,store=env.NEXUS_WORLDS,p=new URL(req.url),route=p.pathname.slice('/api/nexus/'.length),m=req.method;
  if(req.headers.get('Sec-Fetch-Site')==='cross-site'||(req.headers.get('Origin')&&req.headers.get('Origin')!==p.origin))return response({error:'Same-origin requests only'},403);
@@ -96,7 +129,7 @@ async function accounts(req,env){
  if((route==='google/config'||route==='google/health')&&m==='GET'){
   const problem=(code,reason)=>response({...details,configured:false,code,reason});
   if(!secureOrigin(p))return problem('HTTPS_REQUIRED','Open the deployed HTTPS website directly.');
-  if(!databaseReady(db))return problem('D1_MISSING','Set DATABASE_URL in Vercel project environment variables and redeploy.');
+  if(!databaseReady(db))return problem('D1_MISSING','Set DATABASE_URL in Render environment variables and redeploy.');
   try{await setup(db);await db.prepare('SELECT 1 AS ready').first()}catch{return problem('D1_UNAVAILABLE','PostgreSQL could not initialize account tables. Check DATABASE_URL.')}
   if(route==='google/health')return response({...details,configured:true,database:'ready'});
   // A distinct, short-lived cookie for each rendered button avoids cross-tab
@@ -141,6 +174,7 @@ async function accounts(req,env){
  }
  if(route==='logout'&&m==='POST'){const t=await token(req);if(t)await db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(t).run();return response({ok:true},200,{'Set-Cookie':cookie('',0,p.protocol==='https:')})}
  const u=await auth(req,db);if(!u||req.headers.get('X-Nexus-Account')!==u.id)return response({error:'Sign in to the matching account first.'},401);
+ if(route==='library')return await library(req,db,u,m);
  if(route==='password'&&m==='POST'){
   if(u.provider==='google')return response({error:'Manage your password through Google.'},403);
   if(!await limit(db,req,'password',8))return response({error:'Please wait before trying again.'},429);
@@ -256,7 +290,7 @@ export default {
     if(!path.startsWith('/api/')){
       if(!env.ASSETS||typeof env.ASSETS.fetch!=='function')return reply({error:'Worker is active, but its ASSETS binding is missing.'},503);
       const r=await env.ASSETS.fetch(request);
-      const html=r.headers.get('Content-Type')?.includes('text/html'),fresh=html||path==='/sw.js'||path==='/build.json'||path==='/refresh.html'||path==='/refresh'||path==='/account.js'||path==='/hub.css'||path==='/google-config.json'||path==='/cloud-check.html';
+      const html=r.headers.get('Content-Type')?.includes('text/html'),fresh=html||path==='/sw.js'||path==='/build.json'||path==='/refresh.html'||path==='/refresh'||path==='/account.js'||path==='/hub.css'||path.startsWith('/nexus-launch.')||path==='/google-config.json'||path==='/cloud-check.html';
       if(!fresh)return r;
       const out=new Response(r.body,r);
       out.headers.set('Cache-Control','no-cache, must-revalidate');

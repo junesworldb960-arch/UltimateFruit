@@ -311,7 +311,7 @@ async function api(path,method='GET',body,expect=false){
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),path.startsWith('worlds')?60000:15000);
  try{
   const r=await fetch('/api/nexus/'+path,{method,headers,credentials:'same-origin',cache:'no-store',signal:abort.signal,body:body===undefined?undefined:JSON.stringify(body)});
-  let d;try{d=await r.json()}catch{const e=Error('The Orbit cloud API is not answering on this website. Check the Vercel API deployment.');e.code='NO_CLOUD';throw e}
+  let d;try{d=await r.json()}catch{const e=Error('The Orbit cloud API is not answering on this website. Check that the deployed Render server is running.');e.code='NO_CLOUD';throw e}
   if(!r.ok){const e=Error(d?.error||'Server returned '+r.status+'. Retry in a moment.');e.code=d?.code||'HTTP_'+r.status;throw e}
   if(path==='status'&&d?.configured!==true){const e=Error('Optional cloud sync is not enabled on this host.');e.code='NO_CLOUD';throw e}
   if((path==='login'||path==='register'||path==='google/login')&&!verified(d))throw Error('Invalid account response. Check the cloud deployment.');
@@ -491,7 +491,7 @@ function profileActivity(host){
 // Per-profile, per-game display and dock preferences. No game data is reset.
 const displayKey=()=>scope('orbit.display.v1.'+(appId||'home'));
 const dockPositions=['br','bl','tr','tl','bc'];
-let displayPref=(()=>{const v=read(displayKey(),{});return {brightness:Math.max(1,Math.min(1.8,Number(v?.brightness)||1)),position:dockPositions.includes(v?.position)?v.position:appId==='dead-signal'?'bc':'br'}})();
+let displayPref=(()=>{const v=read(displayKey(),{});return {brightness:Math.max(1,Math.min(2.5,Number(v?.brightness)||(appId==='dead-signal'?1.35:1))),position:dockPositions.includes(v?.position)?v.position:appId==='dead-signal'?'bc':'br'}})();
 function applyDisplay(){
  document.documentElement.classList.toggle('orbit-canvas-boost',displayPref.brightness>1);
  document.documentElement.style.setProperty('--orbit-canvas-boost',String(displayPref.brightness));
@@ -509,7 +509,7 @@ function gameProfile(host){
  if(identity.picture){const img=el('img','',avatar);img.src=identity.picture;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover'}else avatar.textContent=identity.name.slice(0,1).toUpperCase();
  const heading=el('div','',hero);el('h3',title+' profile',heading);el('small',identity.name,heading);
  const metrics=el('div','',box);metrics.className='nx-game-metrics';
- for(const [label,value] of [['Player',identity.name],['Visits',String(row.visits||0)],['Time played',Math.floor((row.seconds||0)/60)+' min'],['Level',String(getXP().level)]]){const cell=el('div','',metrics);el('small',label,cell);el('strong',value,cell)}
+ for(const [label,value] of [['Player',identity.name],['Visits',String(row.visits||0)],['Page time',Math.floor((row.seconds||0)/60)+' min'],['Level',String(getXP().level)]]){const cell=el('div','',metrics);el('small',label,cell);el('strong',value,cell)}
  const prefix=appId==='dead-signal'?'deadsignal':appId==='summit'?'four':appId;
  let bestScore=0;
  for(const key of ['run','daily','gauntlet','marathon','cup','packs','trail'])bestScore=Math.max(bestScore,Number(read(scope('nexus.best.'+prefix+'_'+key),0))||0);
@@ -522,10 +522,10 @@ function gameProfile(host){
 function displayPanel(host){
  const panel=el('details','',host);panel.id='nxDisplayPanel';panel.className='nx-display-panel';el('summary','Display & profile dock',panel);
  const label=el('label','Game canvas brightness',panel),readout=el('strong',' '+Math.round(displayPref.brightness*100)+'%',label);
- const range=el('input','',label);range.type='range';range.min='1';range.max='1.8';range.step='.05';range.value=displayPref.brightness;range.setAttribute('aria-label','Game canvas brightness');
- const update=v=>{displayPref.brightness=Math.max(1,Math.min(1.8,Number(v)||1));range.value=displayPref.brightness;readout.textContent=' '+Math.round(displayPref.brightness*100)+'%';saveDisplay()};
+ const range=el('input','',label);range.type='range';range.min='1';range.max='2.5';range.step='.05';range.value=displayPref.brightness;range.setAttribute('aria-label','Game canvas brightness');
+ const update=v=>{displayPref.brightness=Math.max(1,Math.min(2.5,Number(v)||1));range.value=displayPref.brightness;readout.textContent=' '+Math.round(displayPref.brightness*100)+'%';saveDisplay()};
  range.oninput=()=>update(range.value);
- const row=el('div','',panel);for(const [name,v] of [['Normal',1],['Bright',1.4],['Maximum',1.8]]){const b=el('button',name,row);b.type='button';b.onclick=()=>update(v)}
+ const row=el('div','',panel);for(const [name,v] of [['Normal',1],['Bright',1.4],['High contrast',2],['Maximum',2.5]]){const b=el('button',name,row);b.type='button';b.onclick=()=>update(v)}
  el('p','Canvas display boost is saved for this game and profile. Dead Signal also has its own arena lighting control.',panel);
  const pos=el('label','Profile dock position',panel),select=el('select','',pos);
  for(const [value,text] of [['br','Bottom right'],['bl','Bottom left'],['tr','Top right'],['tl','Top left'],['bc','Bottom center']])select.add(new Option(text,value));
@@ -547,7 +547,7 @@ function show(section){
  const msg=el('p');msg.setAttribute('role','alert');msg.className='nx-msg';
  const close=btn(d,'Close',()=>d.close());close.style.float='right';
  el('small','N E X U S   /   U N I F I E D   S S O',d);el('h2',appId?(appDirectory.find(x=>x[0]===appId)?.[1]||appId)+' · Player profile':'One sign-in, every game',d);
- const info=el('p','Sign in once here to stay signed in across Wordwise, Chess Studio, Voxelcraft, Vault, and all 27 Orbit apps.',d);info.setAttribute('role','status');d.append(msg);
+ const info=el('p','Sign in once to use the same Nexus account across the 27 apps. Individual game saves may still be stored on this device.',d);info.setAttribute('role','status');d.append(msg);
 
  // Global XP card
  const xp=getXP();
@@ -752,16 +752,16 @@ function updateDock(){
  if(identity.picture){const img=document.createElement('img');img.src=identity.picture;img.alt='';av.append(img)}
  else{av.textContent=identity.kind==='guest'?'✦':identity.name.slice(0,1).toUpperCase()}
  const txt=document.createElement('span');
- txt.textContent=appId?'Game profile · '+identity.name:(identity.kind==='guest'?'Profile · Guest':'Profile · '+identity.name+' · Lv '+xp.level);
+ txt.textContent=appId?'Profile · '+identity.name:(identity.kind==='guest'?'Profile · Guest':'Profile · '+identity.name+' · Lv '+xp.level);
  dockBtn.append(av,txt);
- dockBtn.setAttribute('aria-label','Open player profile');dockBtn.title=identity.kind==='guest'?'Sign in once to unlock unified saves across all Nexus games':(identity.name+' ('+identity.kind+') · '+xp.xp+' XP · Click to manage');
+ dockBtn.setAttribute('aria-label','Open player profile');dockBtn.title=identity.kind==='guest'?'Sign in once to use your account across Nexus games; individual game saves vary':(identity.name+' ('+identity.kind+') · '+xp.xp+' XP · Click to manage');
 }
 function ensureDock(){
  if(isHome||dock||!document.body)return;
  dock=document.createElement('div');dock.id='nxSsoDock';dock.setAttribute('aria-label','Nexus account dock');
  const home=document.createElement('a');home.className='nx-dock-home';home.href=rootPrefix+'index.html';home.textContent='← Nexus';
  dockBtn=document.createElement('button');dockBtn.type='button';dockBtn.className='nx-dock-btn';dockBtn.onclick=()=>show('game');
- if(!standalone||location.protocol!=='file:')dock.append(home);dock.append(dockBtn);
+ if((!standalone||location.protocol!=='file:')&&appId!=='christmas')dock.append(home);dock.append(dockBtn);
  const display=document.createElement('button');display.type='button';display.className='nx-dock-display';display.textContent='☀ Display';display.setAttribute('aria-label','Game display settings');display.onclick=()=>show('display');dock.append(display);
  document.body.append(dock);
  applyDisplay();updateDock();
@@ -835,6 +835,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.NexusAccount={
  get identity(){return identity},
  get rootPrefix(){return rootPrefix},
+ getActivity(){flushActivity();return activity()},
+ mergeActivity(incoming){const current=activity();for(const [id] of appDirectory){const row=incoming?.[id];if(!row||typeof row!=='object')continue;const old=current[id]||{};const n=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,Number.MAX_SAFE_INTEGER):0;current[id]={visits:Math.max(n(old.visits),n(row.visits)),seconds:Math.max(n(old.seconds),n(row.seconds)),last:Math.max(n(old.last),n(row.last))}}localStorage.setItem(activityKey,JSON.stringify(current));},
  show,api,scope,best,fetchBest,getXP,awardXP,exportProfileData,importProfileData,
  attach(id){const b=document.getElementById(id);if(b){buttons.add(b);b.onclick=show;labels()}}
 };

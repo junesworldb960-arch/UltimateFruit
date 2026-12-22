@@ -343,7 +343,7 @@
             <strong style="font-size:13.5px;color:#fff">Secret Cipher Studio (Base64 · ROT13 · Morse · Binary)</strong>
             <div class="op-bookmark-row">
               <input id="opCipherIn" type="text" placeholder="Type a secret message…">
-              <select id="opCipherMode" class="op-btn">
+              <select id="opCipherMode" aria-label="Cipher mode" class="op-btn">
                 <option value="b64">Base64 Encode</option>
                 <option value="b64d">Base64 Decode</option>
                 <option value="rot13">ROT13</option>

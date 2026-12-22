@@ -48,7 +48,9 @@
   .add-row input{flex:1 1 200px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#0c1c27;color:#fff;font:14px system-ui,sans-serif}
   .wish-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel2);margin-bottom:6px}
   .wish-item.done span{text-decoration:line-through;opacity:.6}
-h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 small{display:block;font:600 11px system-ui;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}header nav{display:flex;gap:6px;flex-wrap:wrap}header nav a{color:var(--muted);text-decoration:none;padding:6px 9px;border-radius:7px}header nav a:hover,header nav a:focus-visible{background:var(--panel2);color:#fef08a}html{scroll-padding-top:140px}main{padding-bottom:110px}.two{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-width:0}.welcome,footer{color:var(--muted);margin:0}footer{border-top:1px solid var(--border);padding:16px 0;font-size:12px}.field-label{flex-basis:100%}label{color:var(--muted)}input,select,button{max-width:100%}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fef08a;outline-offset:3px}.wish-item span{overflow-wrap:anywhere;min-width:0}@media(max-width:820px){.two{grid-template-columns:1fr}header{position:static}html{scroll-padding-top:12px}}@media(max-width:420px){main{padding:10px 10px 110px}.card{padding:12px}.countdown{grid-template-columns:repeat(2,1fr)}header nav a{font-size:12px;padding:4px 6px}}</style>
+h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 small{display:block;font:600 11px system-ui;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}header nav{display:flex;gap:6px;flex-wrap:wrap}header nav a{color:var(--muted);text-decoration:none;padding:6px 9px;border-radius:7px}header nav a:hover,header nav a:focus-visible{background:var(--panel2);color:#fef08a}html{scroll-padding-top:140px}main{padding-bottom:110px}.two{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-width:0}.welcome,footer{color:var(--muted);margin:0}footer{border-top:1px solid var(--border);padding:16px 0;font-size:12px}.field-label{flex-basis:100%}label{color:var(--muted)}input,select,button{max-width:100%}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fef08a;outline-offset:3px}.wish-item span{overflow-wrap:anywhere;min-width:0}@media(max-width:820px){.two{grid-template-columns:1fr}header{position:static}html{scroll-padding-top:12px}}@media(max-width:420px){main{padding:10px 10px 110px}.card{padding:12px}.countdown{grid-template-columns:repeat(2,1fr)}header nav a{font-size:12px;padding:4px 6px}}
+#globe .snow-controls{display:grid;gap:10px;margin-top:14px}.snow-controls label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.snow-controls input[type=range]{flex:1;min-width:100px;accent-color:var(--gold)}.snow-controls output{min-width:40px;color:var(--gold)}.wish-progress{margin:0 0 10px;color:var(--muted)}.wish-progress progress{width:100%;accent-color:var(--green)}#catcher>div:first-child{gap:10px;flex-wrap:wrap}main{padding-bottom:120px}#globeCanvas{touch-action:manipulation}#globeCanvas:focus-visible{outline:3px solid #fef08a;outline-offset:3px}@media(prefers-reduced-motion:reduce){.door{transition:none}}
+</style>
 <script src="../../orbit-quality.js" defer></script><link rel="stylesheet" href="../musicbook.css"></head>
 <body>
 <header>
@@ -84,8 +86,8 @@ h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 sm
 
     <section class="card" id="globe">
       <h2>Interactive Snow Globe</h2>
-      <canvas role="img" aria-label="Animated snow globe with a snowy pine tree" id="globeCanvas" width="320" height="320"></canvas>
-      <div style="text-align:center"><button class="btn green" id="shakeGlobe">Shake Snow Globe</button></div>
+      <canvas role="img" aria-label="Animated snow globe with a snowy pine tree" tabindex="0" id="globeCanvas" width="320" height="320"></canvas>
+      <div style="text-align:center"><button class="btn green" id="shakeGlobe">Shake Snow Globe</button></div><div class="snow-controls"><label for="snowDensity">Snow density <input id="snowDensity" type="range" min="20" max="180" value="75" step="5"><output id="snowCount" for="snowDensity">75</output></label><label for="snowTheme">Globe theme <select id="snowTheme" class="btn"><option value="night">Winter night</option><option value="aurora">Aurora</option><option value="rose">Rose dawn</option></select></label><button id="snowPause" class="btn" type="button" aria-pressed="false">Pause snowfall</button></div>
     </section>
   </div>
 
@@ -95,7 +97,7 @@ h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 sm
       <label for="wishInput" class="field-label">Your wish or gift</label><input id="wishInput" type="text" placeholder="Add a gift or holiday wish…" maxlength="100">
       <button class="btn green" id="wishAdd">Add Wish</button>
     </div>
-    <div id="wishList"></div>
+    <div class="wish-progress" id="wishProgress" aria-live="polite"></div><div id="wishList"></div>
   </section>
   <div class="two">
     <section class="card" id="catcher">
@@ -226,7 +228,14 @@ h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 sm
   
   // Interactive Snow Globe
   const gcv = document.getElementById('globeCanvas'), gctx = gcv.getContext('2d');
-  let flakes = Array.from({ length: 75 }, () => ({ x: Math.random()*320, y: Math.random()*320, r: 1+Math.random()*2.8, vy: 0.4+Math.random()*1.2, vx: (Math.random()-0.5)*0.6 }));
+  const makeFlake=()=>({x:Math.random()*320,y:Math.random()*320,r:1+Math.random()*2.8,vy:0.4+Math.random()*1.2,vx:(Math.random()-.5)*.6});
+  let flakes=Array.from({length:75},makeFlake), snowPaused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const snowPause=document.getElementById('snowPause'),density=document.getElementById('snowDensity'),snowTheme=document.getElementById('snowTheme');
+  const pauseLabel=()=>{snowPause.textContent=snowPaused?'Resume snowfall':'Pause snowfall';snowPause.setAttribute('aria-pressed',String(snowPaused))};pauseLabel();
+  snowPause.onclick=()=>{snowPaused=!snowPaused;pauseLabel()};
+  density.oninput=()=>{const n=Number(density.value);document.getElementById('snowCount').value=n;if(n<flakes.length)flakes.length=n;while(flakes.length<n)flakes.push(makeFlake())};
+  snowTheme.onchange=()=>{gcv.style.background=({night:'radial-gradient(circle at 35% 30%,#275b7c,#0d2233 70%)',aurora:'radial-gradient(circle at 40% 25%,#38a88d,#263568 60%,#0a2032)',rose:'radial-gradient(circle at 35% 30%,#c8778c,#67375a 60%,#2b1d38)'})[snowTheme.value]};
+  gcv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();shake()}});
   const shake = () => { flakes.forEach(f => { f.vx = (Math.random()-0.5)*6; f.vy = -2-Math.random()*4; }); };
   gcv.addEventListener('click', shake);
   document.getElementById('shakeGlobe').addEventListener('click', shake);
@@ -240,7 +249,7 @@ h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 sm
     gctx.fillStyle = '#facc15'; gctx.beginPath(); gctx.arc(160,118,8,0,Math.PI*2); gctx.fill();
     gctx.fillStyle = '#ffffff';
     flakes.forEach(f => {
-      f.x += f.vx; f.y += f.vy; f.vy = f.vy * 0.96 + 0.04; f.vx *= 0.98;
+      if(!snowPaused){f.x += f.vx; f.y += f.vy; f.vy = f.vy * 0.96 + 0.04; f.vx *= 0.98;}
       if (f.y > 320) { f.y = -4; f.x = Math.random()*320; f.vy = 0.6+Math.random()*1.1; }
       if (f.x < 0) f.x = 320; if (f.x > 320) f.x = 0;
       gctx.beginPath(); gctx.arc(f.x, f.y, f.r, 0, Math.PI*2); gctx.fill();
@@ -255,7 +264,7 @@ h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 sm
   const saveWishes = () => { try { window.OrbitStorage.setItem(WISH_KEY, JSON.stringify(wishes)); } catch {} };
   const wishHost = document.getElementById('wishList');
   function renderWishes() {
-    wishHost.replaceChildren();
+    wishHost.replaceChildren();const pr=document.getElementById('wishProgress');pr.replaceChildren();if(wishes.length){const n=wishes.filter(w=>w.done).length,m=document.createElement('progress');m.max=wishes.length;m.value=n;m.setAttribute('aria-label','Gifts collected');pr.append(document.createTextNode(n+' of '+wishes.length+' wishes completed'),m)}
     if(!wishes.length){const hint=document.createElement("p");hint.className="welcome";hint.textContent="No wishes yet. Add a gift or holiday wish above to get started.";wishHost.append(hint);return;}
     wishes.forEach((w, i) => {
       const row = document.createElement('div'); row.className = 'wish-item' + (w.done ? ' done' : '');

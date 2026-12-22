@@ -1478,7 +1478,7 @@ export class GameEngine {
     if (w <= 0 || h <= 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = "#080d0b";
+    c.fillStyle = "#192720";
     c.fillRect(0, 0, w, h);
     c.save();
     const shake = this.settings.screenShake ? this.shake : 0;
@@ -1486,7 +1486,7 @@ export class GameEngine {
     c.scale(this.scale, this.scale);
     c.translate(-this.camera.x, -this.camera.y);
     const visibility = Number.isFinite(this.settings.visibility) ? clamp(this.settings.visibility,0,1) : 0.85;
-    c.filter = `brightness(${0.8 + visibility * 0.85})`;
+    c.filter = `brightness(${1.1 + visibility * 1.15})`;
     c.drawImage(this.map, 0, 0);
     c.filter = "none";
     const view = {
@@ -1685,12 +1685,12 @@ export class GameEngine {
       Math.max(w, h) * 0.63,
     );
     vignette.addColorStop(0, "#04090700");
-    vignette.addColorStop(0.75, `rgba(4,9,7,${0.19*(1-visibility)})`);
-    vignette.addColorStop(1, `rgba(4,9,7,${0.73*(1-visibility)})`);
+    vignette.addColorStop(0.75, `rgba(4,9,7,${0.12*(1-visibility)})`);
+    vignette.addColorStop(1, `rgba(4,9,7,${0.44*(1-visibility)})`);
     c.fillStyle = vignette;
     c.fillRect(0, 0, w, h);
     const fog = c.createLinearGradient(0, 0, 0, 180);
-    fog.addColorStop(0, `rgba(7,12,9,${0.63*(1-visibility)})`);
+    fog.addColorStop(0, `rgba(7,12,9,${0.35*(1-visibility)})`);
     fog.addColorStop(1, "#070c0900");
     c.fillStyle = fog;
     c.fillRect(0, 0, w, 180);
