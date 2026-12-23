@@ -1,6 +1,9 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),storage=window.OrbitStorage||localStorage,key='orbit.lineups.v1',catalog=new Map([...document.querySelectorAll('#library [data-id]')].map(c=>[c.dataset.id,{name:c.querySelector('h3').textContent,url:c.querySelector('.launch').getAttribute('href')}]));
 const presets=[
+ ['5-Minute Breaks',['drift','vault','arena2']],
+ ['Study Mode',['four','summit','calculator','keystory','lab2']],
+ ['Weekend Challenges',['expedition','frontier','dead-signal','riftbound']],
  ['Math circuit',['four','summit','calculator','expedition']],
  ['Arcade tour',['drift','arcade','arena2','riftbound','dead-signal']],
  ['Creative session',['studio','music','lab','voxel']],
@@ -32,5 +35,5 @@ $('lineup-reset').onclick=()=>{current().cursor=0;save();render();msg('Lineup re
 $('lineup-copy').onclick=async()=>{const c=code(current().ids),url=new URL('./index.html',location.href);url.searchParams.set('lineup',c);try{await navigator.clipboard.writeText(url.href);msg('Shareable lineup URL copied.');}catch{$('lineup-code').value=c;$('lineup-code').select();msg('Select and copy the code.')}};
 $('lineup-import').onclick=()=>{try{const ids=parse($('lineup-code').value);addList('Shared lineup',ids);msg('Shared lineup loaded.')}catch(e){msg(e.message)}};
 window.OrbitLineups={open:()=>host.click()};
-const shared=new URLSearchParams(location.search).get('lineup');if(shared){try{parse(shared);$('lineup-code').value=shared;host.onclick=()=>{read();render();dialog.showModal();msg('Shared lineup ready. Select Import lineup to save it.')}}catch{}}
+const shared=new URLSearchParams(location.search).get('lineup');if(shared){try{parse(shared);$('lineup-code').value=shared;host.onclick=()=>{read();render();dialog.showModal();msg('Shared lineup ready. Select Import lineup to save it.')};host.click()}catch{}}
 })();

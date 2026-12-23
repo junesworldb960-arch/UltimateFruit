@@ -16,7 +16,7 @@ function dialog(title){
  const d=make('dialog',null,'od-dialog');d.id='od-dialog';const top=make('div',null,'od-dialog-head'),heading=make('h2',title);heading.id='od-dialog-title';d.setAttribute('aria-labelledby',heading.id);top.append(heading,button('Close',()=>d.close()));const body=make('div',null,'od-dialog-body');d.append(top,body);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();return {d,body}
 }
 function showCheckin(){
- setText($('od-streak'),checkin.streak+' day'+(checkin.streak===1?'':'s')+' streak');
+ setText($('od-streak'),checkin.streak+'-day streak');
  const host=$('od-checkin');if(!host)return;
  host.append(make('h2','Daily check-ins'),make('p',checkin.streak+' consecutive day'+(checkin.streak===1?'':'s')+' · check in by visiting Nexus or a game.'));
  const strip=make('div',null,'od-calendar');for(let i=6;i>=0;i--){const day=new Date();day.setHours(12,0,0,0);day.setDate(day.getDate()-i);const key=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-'),done=checkin.days.includes(key),cell=make('div',null,done?'od-done':'');cell.append(make('small',day.toLocaleDateString(undefined,{weekday:'short'})),make('strong',String(day.getDate())),make('span',done?'Checked in':'Missed'));strip.append(cell)}
