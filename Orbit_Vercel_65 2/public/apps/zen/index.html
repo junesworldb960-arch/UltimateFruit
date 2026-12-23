@@ -85,7 +85,7 @@
       <button class="btn" id="mixMute">Mute All</button>
     </section>
   </div>
-</main>
+<section class="card"><h2>Focus timer &amp; journal</h2><label>Session label <input id="fzLabel" maxlength="100" placeholder="Math practice"></label> <label>Minutes <input id="fzMinutes" type="number" min="1" max="180" value="25" style="width:80px"></label><p><button type="button" class="btn" id="fz25">25 min</button> <button type="button" class="btn" id="fz50">50 min</button> <button type="button" class="btn" id="fz5">5 min break</button> <button type="button" class="btn" id="fzStart">Start / resume</button> <button type="button" class="btn" id="fzPause">Pause</button> <button type="button" class="btn" id="fzReset">Reset</button> <button type="button" class="btn" id="fzExport">Export journal</button></p><strong id="fzClock" style="font-size:42px">25:00</strong><progress id="fzProgress" value="0" max="1" style="width:100%" aria-label="Progress"></progress><p id="fzStatus" role="status"></p><h3>Recent sessions</h3><ol id="fzLog"></ol></section></main>
 <script>
 (() => {
   'use strict';
@@ -203,5 +203,20 @@
   });
 })();
 </script>
-</body>
+<script>(function(){
+ const $=id=>document.getElementById(id),key="orbit.zen.sessions.v1",S=window.OrbitStorage;let log=[],duration=1500000,left=duration,end=0,kind="focus";
+ try{const v=JSON.parse(S.getItem(key)||"{}");if(Array.isArray(v.log))log=v.log.filter(x=>x&&typeof x.label==="string"&&Number.isFinite(x.ms)&&x.ms>0&&x.ms<=10800000&&Number.isFinite(x.at)&&Math.abs(x.at)<=8640000000000000).slice(0,100);if(Number.isFinite(v.duration)&&v.duration>=60000&&v.duration<=10800000&&Number.isFinite(v.left)&&v.left>=0&&v.left<=v.duration&&Number.isFinite(v.end)&&v.end>=0&&v.end<=Date.now()+v.duration+60000){duration=v.duration;left=v.left;end=v.end;kind=v.kind==="break"?"break":"focus";$("fzLabel").value=String(v.label||"").slice(0,100)}}catch{}
+ $("fzMinutes").value=duration/60000;
+ const save=()=>{try{S.setItem(key,JSON.stringify({log,duration,left,end,kind,label:$("fzLabel").value}));return true}catch{return false}};
+ function renderLog(){const host=$("fzLog");host.replaceChildren();for(const x of log.slice(0,10)){const li=document.createElement("li");li.textContent=new Date(x.at).toLocaleString()+" · "+x.label+" · "+Math.round(x.ms/60000)+" min";host.append(li)}if(!log.length)host.textContent="No completed sessions.";$("fzStatus").textContent=Math.round(log.filter(x=>x.kind!=="break").reduce((a,b)=>a+b.ms,0)/60000)+" focus minutes logged (device-local)."}
+ function tick(){if(end){left=Math.max(0,Math.min(duration,end-Date.now()));if(!left){log.unshift({label:$("fzLabel").value|| (kind==="break"?"Break":"Focus"),kind,ms:duration,at:end});log=log.slice(0,100);end=0;const ok=save();renderLog();$("fzStatus").textContent+=" Session complete!"+(ok?"":" Storage unavailable.")}}const sec=Math.ceil(left/1000);$("fzClock").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");$("fzProgress").value=1-left/duration;for(const id of ["fzMinutes","fzLabel","fz25","fz50","fz5","fzStart"])$(id).disabled=!!end;$("fzPause").disabled=!end;}
+ function config(n,k="focus"){if(end)return;duration=left=n*60000;kind=k;$("fzMinutes").value=n;save();tick()}
+ $("fzMinutes").onchange=()=>config(Math.max(1,Math.min(180,Math.round(Number($("fzMinutes").value)||25))));
+ $("fz25").onclick=()=>config(25);$("fz50").onclick=()=>config(50);$("fz5").onclick=()=>config(5,"break");
+ $("fzStart").onclick=()=>{if(end)return;if(!left)left=duration;end=Date.now()+left;save();tick()};
+ $("fzPause").onclick=()=>{tick();if(end){end=0;save();tick()}};
+ $("fzReset").onclick=()=>{end=0;left=duration;save();tick()};
+ $("fzExport").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({sessions:log},null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="orbit-focus-journal.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ renderLog();tick();setInterval(tick,250);document.addEventListener("visibilitychange",tick);
+})();</script></body>
 </html>

@@ -95,7 +95,7 @@
         <input id="apScoreIn" type="number" placeholder="Score" style="width:76px">
         <button class="apB on" id="apAddScore">Save</button>
       </div>
-      <div id="apScores" style="margin-top:6px"></div>
+      <div class="apRow"><input id="apScoreSearch" aria-label="Filter scores" placeholder="Filter scores"><select id="apScoreSort" aria-label="Sort scores"><option value="high">High first</option><option value="low">Low first</option><option value="name">Name</option></select><button class="apB" id="apScoreExport">Export</button></div><p id="apScoreSummary" role="status"></p><div id="apScores" style="margin-top:6px"></div>
     </div>
     <div style="font-size:11px;color:#8aa88f;margin-top:8px">Shortcut: press <b>/</b> to focus game search, <b>Ctrl+J</b> to toggle Pro Deck.</div>
   `;
@@ -150,31 +150,20 @@
   };
 
   // High Scores
-  let scores = LS.get('scores', {});
+  let scores=Object.create(null);
+  const old=LS.get('scores',{});if(old&&typeof old==='object')for(const [k,v] of Object.entries(old))if(typeof v==='number'&&Number.isFinite(v))scores[k]=v;
+  const q=id=>panel.querySelector('#'+id);
   function renderScores(){
-    const wrap = panel.querySelector('#apScores');
-    const entries = Object.entries(scores).sort((a,b) => b[1] - a[1]);
-    wrap.innerHTML = entries.length ? entries.map(([g,s]) => `
-      <div class="apScore"><span>${g.replace(/</g,'&lt;')}</span><span><b>${s}</b> <button class="apB" data-del="${g.replace(/"/g,'&quot;')}" style="padding:1px 5px;font-size:10px;margin-left:4px">✕</button></span></div>
-    `).join('') : '<div style="font-size:11px;color:#8aa88f">No scores logged yet.</div>';
-    wrap.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      delete scores[b.dataset.del];
-      LS.set('scores', scores);
-      renderScores();
-    });
+    const wrap=q('apScores'),query=q('apScoreSearch').value.trim().toLowerCase(),sort=q('apScoreSort').value;
+    const all=Object.entries(scores),entries=all.filter(([g])=>g.toLowerCase().includes(query)).sort((a,b)=>sort==='name'?a[0].localeCompare(b[0]):sort==='low'?a[1]-b[1]:b[1]-a[1]);
+    q('apScoreSummary').textContent=entries.length+' of '+all.length+' manual bests';wrap.replaceChildren();
+    for(const [game,score] of entries){const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('span'),b=document.createElement('button');row.className='apScore';name.textContent=game;value.textContent=String(score)+' ';b.className='apB';b.textContent='Delete';b.onclick=()=>{if(confirm('Delete this manual score?')){delete scores[game];LS.set('scores',scores);renderScores()}};value.append(b);row.append(name,value);wrap.append(row)}
+    if(!entries.length)wrap.textContent='No matching scores.';
   }
+  q('apScoreSearch').oninput=renderScores;q('apScoreSort').onchange=renderScores;
+  q('apScoreExport').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({manualScores:scores},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='orbit-arcade-manual-bests.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  q('apAddScore').onclick=()=>{const g=q('apGameIn').value.trim().slice(0,100),raw=q('apScoreIn').value,s=Number(raw);if(!g||!raw.trim()||!Number.isFinite(s))return;if(!Object.hasOwn(scores,g)||s>scores[g]){scores[g]=s;LS.set('scores',scores);sfx('win')}q('apGameIn').value='';q('apScoreIn').value='';renderScores()};
   renderScores();
-  panel.querySelector('#apAddScore').onclick = () => {
-    const g = panel.querySelector('#apGameIn').value.trim();
-    const s = Number(panel.querySelector('#apScoreIn').value);
-    if(!g || Number.isNaN(s)) return;
-    if(!(g in scores) || s > scores[g]){ scores[g] = s; sfx('win'); }
-    else sfx('click');
-    LS.set('scores', scores);
-    panel.querySelector('#apGameIn').value = '';
-    panel.querySelector('#apScoreIn').value = '';
-    renderScores();
-  };
 
   // Timer
   const start = Date.now();

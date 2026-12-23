@@ -67,7 +67,7 @@
       <label class="slider">Swing <strong id="swingVal" style="color:#fff">0%</strong> <input id="swing" type="range" min="0" max="45" value="0"></label>
     </div>
     <div class="seq-wrap" id="seqGrid"></div>
-    <div class="status" id="seqStatus">Press Play to hear the live Web Audio synthesizer (zero audio files). Pattern auto-saves in your browser.</div>
+    <div class="controls"><button type="button" class="btn" id="seqLeft">Shift ←</button> <button type="button" class="btn" id="seqRight">Shift →</button> <button type="button" class="btn" id="seqReverse">Reverse</button> <button type="button" class="btn" id="seqExport">Export beat</button></div><div class="status" id="seqStatus">Press Play to hear the live Web Audio synthesizer (zero audio files). Pattern auto-saves in your browser.</div>
   </section>
 
   <section class="card">
@@ -84,7 +84,7 @@
         <button class="btn primary" id="pxExport">Export PNG</button>
       </div>
     </div>
-    <div class="pixel-layout">
+    <div class="controls"><button type="button" class="btn" id="pxFlipX">Flip horizontal</button> <button type="button" class="btn" id="pxFlipY">Flip vertical</button> <button type="button" class="btn" id="pxRotate">Rotate 90°</button> <button type="button" class="btn" id="pxShiftL">Shift left</button> <button type="button" class="btn" id="pxShiftR">Shift right</button> <button type="button" class="btn" id="pxShiftU">Shift up</button> <button type="button" class="btn" id="pxShiftD">Shift down</button> <button type="button" class="btn" id="pxJson">Export pixels</button></div><div class="pixel-layout">
       <canvas id="pxCanvas" width="320" height="320"></canvas>
       <div>
         <div class="palette" id="palette"></div>
@@ -273,6 +273,17 @@
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { ex.fillStyle = grid[y * SIZE + x]; ex.fillRect(x * 32, y * 32, 32, 32); }
     const a = document.createElement('a'); a.href = exp.toDataURL('image/png'); a.download = 'orbit-pixel-art.png'; a.click();
   });
+  const extra=id=>document.getElementById(id);
+  function download(name,obj){const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  const beatTransform=fn=>{pattern=pattern.map(fn);saveSeq();renderSeq()};
+  extra('seqLeft').onclick=()=>beatTransform(row=>row.slice(1).concat(row[0]));
+  extra('seqRight').onclick=()=>beatTransform(row=>[row[15],...row.slice(0,15)]);
+  extra('seqReverse').onclick=()=>beatTransform(row=>row.slice().reverse());
+  extra('seqExport').onclick=()=>download('orbit-beat.json',{pattern,bpm:Number(extra('bpm').value),swing:Number(extra('swing').value)});
+  function transformPixels(fn){pushUndo();const old=grid.slice();grid=Array.from({length:256},(_,i)=>{const [x,y]=fn(i%16,Math.floor(i/16));return old[y*16+x]});drawPx();savePx()}
+  const transforms={pxFlipX:(x,y)=>[15-x,y],pxFlipY:(x,y)=>[x,15-y],pxRotate:(x,y)=>[y,15-x],pxShiftL:(x,y)=>[(x+1)%16,y],pxShiftR:(x,y)=>[(x+15)%16,y],pxShiftU:(x,y)=>[x,(y+1)%16],pxShiftD:(x,y)=>[x,(y+15)%16]};
+  for(const [id,fn] of Object.entries(transforms))extra(id).onclick=()=>transformPixels(fn);
+  extra('pxJson').onclick=()=>download('orbit-pixels.json',{size:16,pixels:grid});
   drawPx();
 })();
 </script>
