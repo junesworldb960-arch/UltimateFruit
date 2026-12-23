@@ -34,7 +34,7 @@ function updateDesk(){
  const v=[played+'/'+apps.length,'Worlds explored',timeLabel(rows.reduce((n,x)=>n+(Number(x.seconds)||0),0)),'Page time',xp.level,'Level'];
  for(let i=0;i<v.length;i+=2){const cell=make('div');cell.append(make('strong',v[i]),make('span',v[i+1]));host.append(cell)}
  const last=apps.map(game=>({game,t:Math.max(Number(a[game.id]?.last)||0,...data.history.filter(h=>h.id===game.id).map(h=>Number(h.t)||0))})).filter(x=>x.t>0).sort((x,y)=>y.t-x.t)[0]?.game;
- const link=byId('continue');link.hidden=!last;link.style.display=last?'':'none';
+ const link=byId('continue');link.hidden=false;link.style.removeProperty('display');link.setAttribute('aria-disabled',String(!last));link.tabIndex=last?0:-1;link.title=last?last.name:'';
  if(last){link.href=last.url;link.textContent=last.name;link.onclick=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();openApp(last.id)}}}else{link.removeAttribute('href');link.textContent='';link.onclick=null}
  for(const game of apps){const card=staticCards.get(game.id),visits=Math.max(Number(data.counts[game.id])||0,Number(a[game.id]?.visits)||0);if(visits)card.querySelector('.count').textContent=visits+(visits===1?' visit':' visits')+' · '+timeLabel(a[game.id]?.seconds)+' page time';}
  if(collection!=='all')byId('clearFilters').hidden=false;updateCircuit(a);
@@ -138,4 +138,3 @@ window.addEventListener('pageshow',e=>{if(e.persisted)verifyOwner()});
 render();window.addEventListener('pageshow',updateDesk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDesk()});
 })();
 
-window.addEventListener('pageshow',()=>{if(typeof updateDesk==='function')updateDesk()});
