@@ -27,7 +27,7 @@
 <header>
   <div style="display:flex;align-items:center;gap:10px">
     <a class="btn" href="../../index.html">← Nexus</a>
-    <strong style="font-size:16px;color:var(--accent)">🚀 Orbit 15-in-1 Science &amp; Space Lab</strong>
+    <strong style="font-size:16px;color:var(--accent)">🚀 Orbit 18-in-1 Science &amp; Space Lab</strong>
   </div>
   <span class="muted">Physics · Astronomy · Chemistry · Math Simulators</span>
 </header>
@@ -112,14 +112,14 @@
     <!-- 11. Prime Checker -->
     <section class="card">
       <h3>11. Prime &amp; Factor Lab <span>Math</span></h3>
-      <input type="number" id="pmIn" value="97" placeholder="Integer">
+      <input type="text" inputmode="numeric" maxlength="200" id="pmIn" value="97" placeholder="Integer">
       <div class="out" id="pmOut"></div>
     </section>
 
     <!-- 12. Base Converter -->
     <section class="card">
       <h3>12. Number Base Converter <span>BIN/HEX</span></h3>
-      <input type="number" id="bsIn" value="255" placeholder="Decimal">
+      <input type="text" inputmode="numeric" maxlength="200" id="bsIn" value="255" placeholder="Decimal">
       <div class="out" id="bsOut" style="font-size:12px"></div>
     </section>
 
@@ -142,37 +142,46 @@
 (() => {
   'use strict';
   const g = id => document.getElementById(id);
+  let precision=6;
+  const fmt=n=>!Number.isFinite(n)?'Out of range':n!==0&&(Math.abs(n)<10**(-precision)||Math.abs(n)>=1e15)?n.toExponential(precision):n.toFixed(precision);
+  document.querySelectorAll('input[type=number]').forEach(x=>x.step='any');
+  const precisionBar=document.createElement('div');precisionBar.style.cssText='display:flex;gap:12px;align-items:center;margin:16px 0;flex-wrap:wrap';
+  const label=document.createElement('label');label.htmlFor='precision';label.textContent='Decimal places';
+  const pick=document.createElement('select');pick.id='precision';[2,4,6,8,10,12].forEach(n=>pick.add(new Option(String(n),String(n))));pick.value='6';precisionBar.append(label,pick);document.querySelector('main').prepend(precisionBar);
+  pick.onchange=()=>{precision=Number(pick.value);for(const id of ['gdH','pwKg','olV','tpC','spKph','pyA','qa','prV','stIn','pdL','densityMass','energyMass','escapeMass'])g(id)?.dispatchEvent(new Event('input'))};
+
 
   // 1. Gravity Drop
-  const uGd = () => { const gr = Number(g('gdWorld').value), h = Math.max(0, Number(g('gdH').value)||0); const t = Math.sqrt(2*h/gr), v = gr*t; g('gdOut').textContent = `Fall time: ${t.toFixed(2)}s · Impact: ${v.toFixed(1)} m/s`; };
+  const uGd = () => { const gr = Number(g('gdWorld').value), h = Math.max(0, Number(g('gdH').value)||0); const t = Math.sqrt(2*h/gr), v = gr*t; g('gdOut').textContent = `Fall time: ${t.toFixed(precision)}s · Impact: ${v.toFixed(precision)} m/s`; };
   g('gdWorld').onchange = uGd; g('gdH').oninput = uGd; uGd();
 
   // 2. Planet Weight
-  const uPw = () => { const w = Number(g('pwKg').value)||0; g('pwOut').textContent = `Moon: ${(w*0.165).toFixed(1)} kg · Mars: ${(w*0.378).toFixed(1)} kg · Jupiter: ${(w*2.528).toFixed(1)} kg · Venus: ${(w*0.907).toFixed(1)} kg`; };
+  const uPw = () => { const w = Number(g('pwKg').value)||0; g('pwOut').textContent = `Moon: ${(w*0.165).toFixed(precision)} kg · Mars: ${(w*0.378).toFixed(precision)} kg · Jupiter: ${(w*2.528).toFixed(precision)} kg · Venus: ${(w*0.907).toFixed(precision)} kg`; };
   g('pwKg').oninput = uPw; uPw();
 
   // 3. Ohm's Law
-  const uOl = () => { const v = Number(g('olV').value)||0, r = Math.max(0.0001, Number(g('olR').value)||1); const i = v/r; g('olOut').textContent = `Current: ${i.toFixed(2)} A · Power: ${(v*i).toFixed(2)} W`; };
+  const uOl = () => { const v=Number(g('olV').value),r=Number(g('olR').value);if(!Number.isFinite(v)||!Number.isFinite(r)||r<=0){g('olOut').textContent='Enter a finite voltage and positive resistance.';return}const i=v/r;g('olOut').textContent=`Current: ${fmt(i)} A · Power: ${fmt(v*i)} W`; };
   g('olV').oninput = uOl; g('olR').oninput = uOl; uOl();
 
   // 4. Temp Sync
-  g('tpC').oninput = () => { const c = Number(g('tpC').value)||0; g('tpF').value = (c*9/5+32).toFixed(1); g('tpK').value = (c+273.15).toFixed(2); };
-  g('tpF').oninput = () => { const f = Number(g('tpF').value)||0, c = (f-32)*5/9; g('tpC').value = c.toFixed(1); g('tpK').value = (c+273.15).toFixed(2); };
-  g('tpK').oninput = () => { const k = Number(g('tpK').value)||0, c = k-273.15; g('tpC').value = c.toFixed(1); g('tpF').value = (c*9/5+32).toFixed(1); };
+  g('tpC').oninput = () => { const c = Number(g('tpC').value)||0; g('tpF').value = (c*9/5+32).toFixed(precision); g('tpK').value = (c+273.15).toFixed(precision); };
+  g('tpF').oninput = () => { const f = Number(g('tpF').value)||0, c = (f-32)*5/9; g('tpC').value = c.toFixed(precision); g('tpK').value = (c+273.15).toFixed(precision); };
+  g('tpK').oninput = () => { const k = Number(g('tpK').value)||0, c = k-273.15; g('tpC').value = c.toFixed(precision); g('tpF').value = (c*9/5+32).toFixed(precision); };
 
   // 5. Space Travel
-  const uSp = () => { const s = Math.max(1, Number(g('spKph').value)||1); g('spOut').textContent = `Moon: ${(384400/s/24).toFixed(1)}d · Mars: ${(225e6/s/24).toFixed(0)}d · Sun: ${(149.6e6/s/24).toFixed(0)}d`; };
+  const uSp = () => { const s = Number(g('spKph').value); if(!Number.isFinite(s)||s<=0){g('spOut').textContent='Enter a positive speed in km/h (decimals allowed).';return} g('spOut').textContent = `Moon: ${fmt(384400/s/24)} days · Mars: ${fmt(225e6/s/24)} days · Sun: ${fmt(149.6e6/s/24)} days`; };
   g('spKph').oninput = uSp; uSp();
 
   // 6. Pythagorean
-  const uPy = () => { const a = Number(g('pyA').value)||0, b = Number(g('pyB').value)||0; g('pyOut').textContent = `c = ${Math.hypot(a,b).toFixed(3)} · Area = ${((a*b)/2).toFixed(2)}`; };
+  const uPy = () => { const a = Number(g('pyA').value)||0, b = Number(g('pyB').value)||0; g('pyOut').textContent = `c = ${Math.hypot(a,b).toFixed(precision)} · Area = ${((a*b)/2).toFixed(precision)}`; };
   g('pyA').oninput = uPy; g('pyB').oninput = uPy; uPy();
 
   // 7. Quadratic
   const uQ = () => {
-    const a = Number(g('qa').value)||1, b = Number(g('qb').value)||0, c = Number(g('qc').value)||0, d = b*b - 4*a*c;
-    if (d >= 0) g('qOut').textContent = `x₁ = ${((-b+Math.sqrt(d))/(2*a)).toFixed(3)}, x₂ = ${((-b-Math.sqrt(d))/(2*a)).toFixed(3)}`;
-    else g('qOut').textContent = `${(-b/(2*a)).toFixed(2)} ± ${(Math.sqrt(-d)/(2*a)).toFixed(2)}i`;
+    const a = Number(g('qa').value), b = Number(g('qb').value)||0, c = Number(g('qc').value)||0, d = b*b - 4*a*c;
+    if(a===0){g('qOut').textContent=b!==0?'Linear root: '+fmt(-c/b):c===0?'Every real number is a solution.':'No solution.';return}
+    if (d >= 0) g('qOut').textContent = `x₁ = ${((-b+Math.sqrt(d))/(2*a)).toFixed(precision)}, x₂ = ${((-b-Math.sqrt(d))/(2*a)).toFixed(precision)}`;
+    else g('qOut').textContent = `${(-b/(2*a)).toFixed(precision)} ± ${(Math.sqrt(-d)/(2*a)).toFixed(precision)}i`;
   };
   ['qa','qb','qc'].forEach(id => g(id).oninput = uQ); uQ();
 
@@ -200,37 +209,46 @@
   const uPr = () => {
     const v = Number(g('prV').value)||0, a = (Number(g('prAng').value)||0)*Math.PI/180, gr = 9.81;
     const t = 2*v*Math.sin(a)/gr, r = v*v*Math.sin(2*a)/gr, h = (v*Math.sin(a))**2/(2*gr);
-    g('prOut').textContent = `Range: ${r.toFixed(1)}m · Max H: ${h.toFixed(1)}m · Time: ${t.toFixed(2)}s`;
+    g('prOut').textContent = `Range: ${r.toFixed(precision)}m · Max H: ${h.toFixed(precision)}m · Time: ${t.toFixed(precision)}s`;
   };
   g('prV').oninput = uPr; g('prAng').oninput = uPr; uPr();
 
   // 11. Prime Checker
+  // Exact BigInt arithmetic. Deterministic Miller–Rabin for the entire unsigned 64-bit range.
+  function modPow(a,e,n){let r=1n;a%=n;while(e){if(e&1n)r=r*a%n;a=a*a%n;e>>=1n}return r}
+  function prime64(n){if(n<2n)return false;for(const p of [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n]){if(n===p)return true;if(n%p===0n)return false}let d=n-1n,k=0;while((d&1n)===0n){d>>=1n;k++}return [2n,325n,9375n,28178n,450775n,9780504n,1795265022n].every(a=>{if(a%n===0n)return true;let x=modPow(a,d,n);if(x===1n||x===n-1n)return true;for(let i=1;i<k;i++){x=x*x%n;if(x===n-1n)return true}return false})}
   const uPm = () => {
-    const n = Math.floor(Math.abs(Number(g('pmIn').value)||0));
-    if (n < 2) { g('pmOut').textContent = `${n} is not prime.`; return; }
-    let f = []; for (let d = 2; d*d <= n; d++) { if (n % d === 0) { f.push(d); if (d !== n/d) f.push(n/d); } }
-    g('pmOut').textContent = f.length === 0 ? `${n} IS prime!` : `Composite · factors: ${f.sort((a,b)=>a-b).slice(0,8).join(', ')}`;
+    const raw=g('pmIn').value.trim();if(!/^\d{1,200}$/.test(raw)){g('pmOut').textContent='Enter a nonnegative whole number (up to 200 digits).';return}
+    const n=BigInt(raw);if(n<2n){g('pmOut').textContent=n+' is not prime.';return}
+    const factors=[];for(let d=2n;d*d<=n&&d<=10000n;d++){if(n%d===0n){factors.push(d);if(factors.length===12)break}}
+    if(factors.length){g('pmOut').textContent='Composite · verified divisors: '+factors.join(', ')+' · first cofactor: '+n/factors[0];return}
+    if(n<=18446744073709551615n){g('pmOut').textContent=prime64(n)?n+' is prime (exact 64-bit test).':'Composite · no divisor ≤10,000 found.'}
+    else g('pmOut').textContent='No small divisor found · primality not determined beyond 64-bit.';
   };
   g('pmIn').oninput = uPm; uPm();
 
   // 12. Base Converter
-  const uBs = () => { const n = Math.floor(Number(g('bsIn').value)||0); g('bsOut').textContent = `BIN: ${n.toString(2)} · OCT: ${n.toString(8)} · HEX: 0x${n.toString(16).toUpperCase()}`; };
+  const uBs = () => {const raw=g('bsIn').value.trim();if(!/^-?\d{1,200}$/.test(raw)){g('bsOut').textContent='Enter an integer (up to 200 digits).';return}const n=BigInt(raw);g('bsOut').textContent=`BIN: ${n.toString(2)} · OCT: ${n.toString(8)} · HEX: ${n.toString(16).toUpperCase()}`};
   g('bsIn').oninput = uBs; uBs();
 
   // 13. Stats Analyzer
   const uSt = () => {
-    const arr = g('stIn').value.split(',').map(x => parseFloat(x)).filter(x => !isNaN(x)).sort((a,b)=>a-b);
+    const arr = g('stIn').value.split(',').map(x => parseFloat(x)).filter(Number.isFinite).sort((a,b)=>a-b);
     if (!arr.length) { g('stOut').textContent = 'Enter numbers.'; return; }
     const sum = arr.reduce((a,b)=>a+b,0), mean = sum/arr.length;
     const med = arr.length%2 ? arr[arr.length>>1] : (arr[arr.length/2-1]+arr[arr.length/2])/2;
-    g('stOut').textContent = `Mean: ${mean.toFixed(2)} · Med: ${med} · Min: ${arr[0]} · Max: ${arr[arr.length-1]} · Sum: ${sum.toFixed(2)}`;
+    g('stOut').textContent = `Mean: ${mean.toFixed(precision)} · Med: ${med} · Min: ${arr[0]} · Max: ${arr[arr.length-1]} · Sum: ${sum.toFixed(precision)}`;
   };
   g('stIn').oninput = uSt; uSt();
 
   // 14. Pendulum
-  const uPd = () => { const L = Math.max(0.01, Number(g('pdL').value)||1); g('pdOut').textContent = `Period T = ${(2*Math.PI*Math.sqrt(L/9.81)).toFixed(3)} s`; };
+  const uPd = () => { const L=Number(g('pdL').value);g('pdOut').textContent=L>0&&Number.isFinite(L)?'Period T = '+fmt(2*Math.PI*Math.sqrt(L/9.81))+' s':'Enter a positive length.'; };
   g('pdL').oninput = uPd; uPd();
 
+  // Additional interactive physics calculators.
+  const extra=document.createElement('div');extra.className='grid';extra.innerHTML='<section class="card"><h3>16. Density Laboratory</h3><label>Mass (kg)<input id="densityMass" type="number" step="any" value="10"></label><label>Volume (m³)<input id="densityVol" type="number" step="any" value="2"></label><div class="out" id="densityOut"></div></section><section class="card"><h3>17. Kinetic Energy</h3><label>Mass (kg)<input id="energyMass" type="number" step="any" value="2"></label><label>Speed (m/s)<input id="energySpeed" type="number" step="any" value="5"></label><div class="out" id="energyOut"></div></section><section class="card"><h3>18. Escape Velocity</h3><label>Planet mass (kg)<input id="escapeMass" type="number" step="any" value="5.972e24"></label><label>Radius (m)<input id="escapeRadius" type="number" step="any" value="6371000"></label><div class="out" id="escapeOut"></div></section>';document.querySelector('main').append(extra);
+  function calc(ids,out,fn,unit){const run=()=>{const v=ids.map(id=>Number(g(id).value));g(out).textContent=v.every(Number.isFinite)&&v[0]>=0&&v[1]>0?fmt(fn(...v))+' '+unit:'Enter valid nonnegative mass and positive second value.'};ids.forEach(id=>g(id).oninput=run);run()}
+  calc(['densityMass','densityVol'],'densityOut',(m,v)=>m/v,'kg/m³');calc(['energyMass','energySpeed'],'energyOut',(m,v)=>.5*m*v*v,'J');calc(['escapeMass','escapeRadius'],'escapeOut',(m,r)=>Math.sqrt(2*6.67430e-11*m/r),'m/s');
   // 15. Live Solar System Canvas
   const oc = g('orbCanvas'), ox = oc.getContext('2d');
   const PL = [[34,4,'#cbd5e1',1.6],[56,6,'#fde68a',1.2],[82,7,'#38bdf8',1],[112,5.5,'#f87171',0.8],[156,12,'#fbbf24',0.5],[204,10,'#e2e8f0',0.38],[248,8,'#67e8f9',0.26],[286,8,'#60a5fa',0.19]];

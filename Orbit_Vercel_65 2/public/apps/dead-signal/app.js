@@ -6,6 +6,8 @@ import {
   ENEMIES,
   SECTORS,
   WEAPONS,
+  MAX_WAVES,
+  UPGRADES,
   formatTime,
   getSaveKey,
   loadSave,
@@ -259,7 +261,7 @@ function renderHome() {
       <div>
         <div class="eyebrow">SCI-FI SURVIVAL ROGUELITE // LIVE BUILD</div>
         <h1>DEAD SIGNAL<span class="brand-dot">.</span></h1>
-        <p>Drop into the dark, build something lethal, and survive ten escalating waves across three hostile sectors. All artwork, audio, and progress run locally in your browser.</p>
+        <p>Drop into the dark, build something lethal, and survive 20 escalating waves across seven hostile sectors. All artwork, audio, and progress run locally in your browser.</p>
         <div class="btn-row">
           <button type="button" class="btn-primary" data-modal="loadout">DEPLOY →</button>
           <button type="button" class="btn-secondary" data-nav="armory">ARMORY</button>
@@ -272,7 +274,7 @@ function renderHome() {
           <div class="kv-row"><span>WEAPON</span><strong>${esc(w.name)} (${esc(w.designation)})</strong></div>
           <div class="kv-row"><span>SECTOR</span><strong>${esc(s.number)} · ${esc(s.name)}</strong></div>
           <div class="kv-row"><span>DIFFICULTY</span><strong>${esc(d.name)} (${d.reward}×)</strong></div>
-          <div class="kv-row"><span>BEST WAVE</span><strong>${save.bestWave} / 10</strong></div>
+          <div class="kv-row"><span>BEST WAVE</span><strong>${save.bestWave} / ${MAX_WAVES}</strong></div>
           <div class="kv-row"><span>BEST SCORE</span><strong>${save.bestScore.toLocaleString()}</strong></div>
         </div>
       </div>
@@ -306,14 +308,14 @@ function renderArmory() {
   return `
     <div class="section-head">
       <h2>Armory</h2>
-      <p>${save.unlockedWeapons.length} / ${WEAPONS.length} weapons unlocked · ${save.credits.toLocaleString()} CR available</p>
+      <p>${save.unlockedWeapons.length} / ${WEAPONS.length} weapons unlocked · ${save.credits.toLocaleString()} CR available</p><label for="armorySearch">Search weapon catalog</label><input id="armorySearch" type="search" placeholder="Weapon name, type, unlocked…" style="width:min(100%,350px)"><p id="armoryCount" role="status" style="margin:0"></p>
     </div>
     <div class="card-grid">
       ${WEAPONS.map((w) => {
         const unlocked = save.unlockedWeapons.includes(w.id);
         const equipped = config.weapon === w.id;
         return `
-          <article class="panel ${equipped ? "selected" : ""}">
+          <article data-armory="${esc([w.name,w.type,w.designation,w.description,unlocked?"unlocked":"locked",equipped?"equipped":""].join(" ").toLowerCase())}" class="panel ${equipped ? "selected" : ""}">
             <div class="panel-top">
               <span class="tag">${esc(w.designation)} · ${esc(w.type)}</span>
               <span class="tag" style="color:${esc(w.color)}">${equipped ? "EQUIPPED" : unlocked ? "UNLOCKED" : `${w.cost} CR`}</span>
@@ -341,7 +343,7 @@ function renderGuide() {
   return `
     <div class="section-head">
       <h2>Field Guide</h2>
-      <p>Six hostile archetypes encountered across waves 1–10.</p>
+      <p>Twelve hostile archetypes encountered across waves 1–20.</p>
     </div>
     <div class="card-grid">
       ${ENEMIES.map(
@@ -358,6 +360,8 @@ function renderGuide() {
       `,
       ).join("")}
     </div>
+    <div class="section-head"><h2>Special ability & upgrade catalog</h2><p>Collect energy to earn upgrade choices. Dash, pulse and regeneration start at level 1 and gain power through their upgrade paths.</p></div>
+    <div class="card-grid">${UPGRADES.map(u=>`<article class="panel"><div class="panel-top"><span class="tag">${esc(u.category)}</span><span class="tag">${esc(u.rarity.toUpperCase())}</span></div><h3>${esc(u.name)}</h3><p>${esc(u.description)}</p><div class="kv-row"><span>MAX UPGRADE LEVEL</span><strong>${u.max}</strong></div></article>`).join("")}</div>
   `;
 }
 
@@ -491,11 +495,11 @@ function renderModal() {
             <table>
               <tbody>
                 <tr><td>Move</td><td><strong>WASD</strong> or <strong>Arrow keys</strong> (touch joystick on mobile)</td></tr>
-                <tr><td>Fire</td><td>Automatic targeting</td></tr>
-                <tr><td>Manual aim</td><td>Hold left mouse button</td></tr>
+                <tr><td>Fire</td><td>Click to fire; hold left mouse for continuous fire. Touch devices aim and fire automatically.</td></tr>
+                <tr><td>Manual aim</td><td>Point the cursor at your target.</td></tr>
                 <tr><td>Blink dash</td><td><strong>Space</strong> or right mouse button</td></tr>
                 <tr><td>Shock pulse</td><td><strong>E</strong> or <strong>Q</strong></td></tr>
-                <tr><td>Pause</td><td><strong>Escape</strong> or <strong>P</strong></td></tr>
+                <tr><td>Regeneration</td><td><strong>R</strong> — restore health over four seconds, then recharge.</td></tr><tr><td>Pause</td><td><strong>Escape</strong> or <strong>P</strong></td></tr>
                 <tr><td>Select upgrade</td><td><strong>1</strong>, <strong>2</strong>, or <strong>3</strong></td></tr>
               </tbody>
             </table>
@@ -579,7 +583,7 @@ function renderGame() {
         <div class="joystick" id="joystick"><div class="joystick-knob" id="joystickKnob"></div></div>
         <div class="ability-row">
           <button type="button" class="ability-btn ready" id="btnDash"><b>DASH</b><span id="dashMeta">SPACE · READY</span></button>
-          <button type="button" class="ability-btn ready" id="btnPulse"><b>PULSE</b><span id="pulseMeta">E · READY</span></button>
+          <button type="button" class="ability-btn ready" id="btnPulse"><b>PULSE</b><span id="pulseMeta">E · READY</span></button><button type="button" class="ability-btn ready" id="btnRegen"><b>REGEN</b><span id="regenMeta">R · READY</span></button>
         </div>
       </div>
       <div class="overlay-panel" id="gameOverlay" hidden></div>
@@ -601,6 +605,7 @@ function renderGame() {
   const dashMeta = document.getElementById("dashMeta");
   const btnPulse = document.getElementById("btnPulse");
   const pulseMeta = document.getElementById("pulseMeta");
+  const btnRegen=document.getElementById("btnRegen"),regenMeta=document.getElementById("regenMeta");
   const overlay = document.getElementById("gameOverlay");
 
   let lastStatus = "";
@@ -611,7 +616,7 @@ function renderGame() {
     hpBar.style.width = `${Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100))}%`;
     xpLabel.textContent = `LVL ${snap.level} · XP ${Math.floor(snap.xp)} / ${snap.xpNeed}`;
     xpBar.style.width = `${Math.max(0, Math.min(100, (snap.xp / snap.xpNeed) * 100))}%`;
-    waveEl.textContent = `WAVE ${String(snap.wave).padStart(2, "0")}`;
+    waveEl.textContent = `WAVE ${String(snap.wave).padStart(2, "0")} / ${MAX_WAVES}`;
     metaEl.textContent = `${formatTime(snap.time)} · ${snap.kills} KILLS · ${snap.score.toLocaleString()} PTS`;
     if (snap.boss) {
       bossBar.hidden = false;
@@ -627,9 +632,10 @@ function renderGame() {
       annEl.hidden = true;
     }
     btnDash.classList.toggle("ready", snap.dash <= 0);
-    dashMeta.textContent = snap.dash <= 0 ? "SPACE · READY" : `${snap.dash.toFixed(1)}s`;
+    dashMeta.textContent = `Lv ${1+(snap.upgrades.dash||0)} · ${snap.dash<=0?"SPACE":snap.dash.toFixed(1)+"s"}`;
     btnPulse.classList.toggle("ready", snap.nova <= 0);
-    pulseMeta.textContent = snap.nova <= 0 ? "E · READY" : `${snap.nova.toFixed(1)}s`;
+    pulseMeta.textContent = `Lv ${1+(snap.upgrades.shockwave||0)} · ${snap.nova<=0?"E":snap.nova.toFixed(1)+"s"}`;
+    btnRegen.classList.toggle("ready",snap.regen<=0);regenMeta.textContent=`Lv ${1+(snap.upgrades.regen||0)} · ${snap.regenTime>0?"HEALING":snap.regen<=0?"R":snap.regen.toFixed(1)+"s"}`;
 
     const choiceKey = snap.choices.map((c) => c.id).join(",");
     if (snap.status !== lastStatus || choiceKey !== lastChoiceKey) {
@@ -691,7 +697,7 @@ function renderGame() {
             <div class="stats-row" style="margin-top:16px">
               <div class="stat-box"><span>SCORE</span><b>${rec.score.toLocaleString()}</b></div>
               <div class="stat-box"><span>CREDITS</span><b>+${rec.credits}</b></div>
-              <div class="stat-box"><span>WAVE</span><b>${rec.wave} / 10</b></div>
+              <div class="stat-box"><span>WAVE</span><b>${rec.wave} / ${MAX_WAVES}</b></div>
               <div class="stat-box"><span>KILLS</span><b>${rec.kills}</b></div>
               <div class="stat-box"><span>TIME</span><b>${formatTime(rec.time)}</b></div>
             </div>
@@ -720,6 +726,7 @@ function renderGame() {
   };
   btnDash.onclick = () => engine?.dash();
   btnPulse.onclick = () => engine?.pulse();
+  btnRegen.onclick=()=>engine?.regenerate();
 
   // Touch joystick
   const joy = document.getElementById("joystick");
@@ -754,6 +761,11 @@ function renderGame() {
   joy.addEventListener("pointercancel", endJoy);
 }
 
+root.addEventListener("input",e=>{
+ if(e.target.id!=="armorySearch")return;const query=e.target.value.trim().toLowerCase();let found=0;
+ for(const n of root.querySelectorAll("[data-armory]")){n.hidden=!n.dataset.armory.includes(query);if(!n.hidden)found++}
+ document.getElementById("armoryCount").textContent=found+" of "+WEAPONS.length+" weapons";
+});
 // Event delegation for command center UI
 root.addEventListener("click", (e) => {
   const target = e.target;

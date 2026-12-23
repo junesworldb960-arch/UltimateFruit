@@ -132,3 +132,17 @@ assert.equal((await publish({featured:'drift',announcement:'',revision:1})).stat
 assert.equal((await (await call('portal')).json()).announcement,'');
 assert.equal((await call('owner/dashboard',{cookie:owner.cookie,id:owner.d.id,method:'DELETE'})).status,405);
 console.log('PASS: owner authorization, unverified email and spoof protection, public read, input validation, same-origin publishing and revision conflict.');
+// New quest season: challenge answers are never returned; wrong/replayed or cross-account claims cannot inflate totals.
+const qo=(route,body,cookie=owner.cookie,id=owner.d.id)=>call('quest/'+route,{cookie,id,method:body?'POST':'GET',body});
+let q=await qo('status');assert.equal(q.status,200);assert.equal((await q.json()).completed,0);
+assert.equal((await call('quest/status')).status,401);
+let roll=await qo('roll',{difficulty:'hard'});assert.equal(roll.status,200,await roll.clone().text());
+let qd=await roll.json();assert.ok(qd.challenge.id);assert.ok(qd.challenge.question);assert.equal(qd.challenge.answer,undefined);
+const actual=sqlite.prepare('SELECT answer FROM nexus_quest_v2 WHERE user_id=?').get(owner.d.id).answer;
+let rejected=await qo('answer',{id:qd.challenge.id,answer:String(BigInt(actual)+1n)});assert.equal((await rejected.json()).correct,false);
+let cross=await qo('answer',{id:qd.challenge.id,answer:actual},b.cookie,b.d.id);assert.equal((await cross.json()).completed,0);
+let solved=await qo('answer',{id:qd.challenge.id,answer:actual});let solvedData=await solved.json();assert.equal(solvedData.correct,true);assert.equal(solvedData.completed,1);
+let replay=await qo('answer',{id:qd.challenge.id,answer:actual});assert.equal((await replay.json()).completed,1);
+let count=await qo('status');assert.equal((await count.json()).completed,1);
+let ownerStats=await call('owner/dashboard',{cookie:owner.cookie,id:owner.d.id});assert.equal((await ownerStats.json()).stats.verifiedQuests,1);
+console.log('PASS: server quest verification, season reset, wrong answer rejection, replay prevention, cross-account isolation, private owner statistics.');

@@ -172,8 +172,14 @@
       return hi + Math.log10(1 + Math.pow(10, lo - hi));
     }
 
+    function subtractLogs(balance,cost){
+      if(balance<cost)return null;
+      if(balance===cost)return -Infinity;
+      const delta=(cost-balance)*Math.LN10;
+      return balance+Math.log10(-Math.expm1(delta));
+    }
     const GENS = [
-      { id: 'spark', name: 'Quantum Spark', baseCost: 1, rate: 0, mult: 1.0 },
+      { id: 'spark', name: 'Quantum Spark', baseCost: 1, rate: 0.1, mult: 1.0 },
       { id: 'node', name: 'Pulse Relay', baseCost: 1.8, rate: 1.1, mult: 1.0 },
       { id: 'forge', name: 'Matter Loom', baseCost: 3.2, rate: 2.8, mult: 1.2 },
       { id: 'ring', name: 'Dyson Arc', baseCost: 5.5, rate: 5.4, mult: 1.5 },
@@ -188,13 +194,15 @@
       prestige: 0,
       gens: Object.fromEntries(GENS.map(g => [g.id, 0])),
       savedThemes: [],
-      questsDone: 0,
+      transactions: [],
     });
     let state = defaultState();
     try {
       const s = JSON.parse(window.OrbitStorage?.getItem(STORE) || 'null');
-      if (s && typeof s.logScore === 'number') state = { ...defaultState(), ...s, gens: { ...defaultState().gens, ...(s.gens || {}) } };
+      if (s && (typeof s.logScore === 'number'||s.logScore===null)) state = { ...defaultState(), ...s, gens: { ...defaultState().gens, ...(s.gens || {}) } };
     } catch {}
+    if(state.logScore===null)state.logScore=-Infinity;
+    state.questVersion=2;delete state.questsDone;
     const save = () => { try { window.OrbitStorage?.setItem(STORE, JSON.stringify(state)); } catch {} };
 
     document.getElementById('profBtn').onclick = () => window.NexusAccount?.show?.();
@@ -228,7 +236,7 @@
         </div>
         <div class="card">
           <h3>Exponential Generators</h3>
-          <div id="genList"></div>
+          <div class="row"><label for="buyQty">Buy quantity</label><select id="buyQty"><option value="1">1</option><option value="10">10 (as affordable)</option><option value="100">100 (as affordable)</option></select></div><div id="genList"></div><h3>Recent transactions</h3><div id="txLog" class="mono" role="status"></div>
         </div>
       </div>
     `;
@@ -254,23 +262,20 @@
       document.getElementById('idleRate').textContent =
         `Tap power: +${fmtLog(clickPower())} · Auto: ${ar === -Infinity ? '0' : fmtLog(ar)}/s · Prestige: ${state.prestige}`;
       const gl = document.getElementById('genList');
-      gl.innerHTML = '';
-      GENS.forEach(g => {
-        const cost = genCost(g);
-        const owned = state.gens[g.id] || 0;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'gen-btn';
-        b.disabled = state.logScore < cost;
-        b.innerHTML = `<span><b>${g.name}</b> <small class="mono">(${owned})</small></span><span class="mono">Cost: ${fmtLog(cost)}</span>`;
-        b.onclick = () => {
-          if (state.logScore < cost) return;
-          state.gens[g.id] = owned + 1;
-          save();
-          renderIdle();
-        };
-        gl.append(b);
-      });
+      for(const g of GENS){
+        let b=gl.querySelector('[data-gen="'+g.id+'"]');
+        if(!b){b=document.createElement('button');b.type='button';b.className='gen-btn';b.dataset.gen=g.id;gl.append(b);
+          b.onclick=()=>{
+            let count=0,total=-Infinity,qty=Number(document.getElementById('buyQty').value);
+            for(let i=0;i<qty;i++){const cost=genCost(g),next=subtractLogs(state.logScore,cost);if(next===null)break;state.logScore=next;state.gens[g.id]=(state.gens[g.id]||0)+1;total=addLogs(total,cost);count++}
+            if(count){state.transactions=[{name:g.name,count,cost:fmtLog(total)},...(Array.isArray(state.transactions)?state.transactions:[])].slice(0,12);save();renderIdle();document.getElementById('idleMsg').textContent='Purchased '+count+' '+g.name+'. Energy deducted.'}
+          }
+        }
+        const cost=genCost(g),owned=state.gens[g.id]||0;
+        b.disabled=state.logScore<cost;
+        b.textContent=g.name+' ('+owned+') · Cost: '+fmtLog(cost);
+      }
+      document.getElementById('txLog').textContent=(Array.isArray(state.transactions)?state.transactions:[]).map(t=>t.name+' ×'+t.count+' −'+t.cost).join(' | ')||'No purchases yet.';
       document.getElementById('btnPrestige').disabled = state.logScore < 12;
     }
     document.getElementById('btnTap').onclick = () => {
@@ -282,7 +287,7 @@
       if (state.logScore < 12) return;
       state.prestige += 1 + Math.floor((state.logScore - 12) / 10);
       state.logScore = 0;
-      state.gens = Object.fromEntries(GENS.map(g => [g.id, 0]));
+      state.gens = Object.fromEntries(GENS.map(g => [g.id, 0]));state.transactions=[];
       document.getElementById('idleMsg').textContent = `Prestiged! Permanent exponential boost active (Tier ${state.prestige}).`;
       window.NexusAccount?.awardXP?.(25, 'Hyper-Suite Prestige ' + state.prestige);
       save();
@@ -485,37 +490,20 @@
       syTimer = setInterval(step, Math.max(180, 60000 / Number(document.getElementById('syBpm').value || 112)));
     };
 
-    // --- 5. Quest Forge ---
-    const qPanel = document.getElementById('panel-quests');
-    const VERBS = ['Score','Survive','Clear','Chain','Complete','Reach','Beat'];
-    const TARGETS = ['wave 5 in Dead Signal','1 sector in Riftbound','100 combos in Hyper Arena','3 puzzles in Twenty Four Lab','1 match in Chess Studio','5 levels in Gravity Drift','a beacon run in Voxelcraft','a 60s sprint in KeyStory'];
-    qPanel.innerHTML = `
-      <div class="card">
-        <div class="row" style="justify-content:space-between">
-          <div>
-            <h2>Procedural Quest Forge</h2>
-            <p class="mono" id="qCount">Completed: ${state.questsDone}</p>
-          </div>
-          <button type="button" class="btn2" id="qNew">ROLL NEW QUEST</button>
-        </div>
-        <h3 id="qText" style="margin:16px 0"></h3>
-        <button type="button" class="btn" id="qClaim">MARK COMPLETE (+20 XP)</button>
-      </div>
-    `;
-    const rollQ = () => {
-      const v = VERBS[Math.floor(Math.random() * VERBS.length)];
-      const t = TARGETS[Math.floor(Math.random() * TARGETS.length)];
-      document.getElementById('qText').textContent = `${v} ${t}.`;
-    };
-    document.getElementById('qNew').onclick = rollQ;
-    document.getElementById('qClaim').onclick = () => {
-      state.questsDone += 1;
-      document.getElementById('qCount').textContent = `Completed: ${state.questsDone}`;
-      window.NexusAccount?.awardXP?.(20, 'Hyper-Suite custom quest');
-      save();
-      rollQ();
-    };
-    rollQ();
+    // --- 5. Verified Quest Forge (fresh season) ---
+    const qPanel=document.getElementById('panel-quests'),acct=window.NexusAccount;
+    qPanel.innerHTML=`<div class="card"><h2>Verified Quest Forge</h2><p class="mono" id="qCount">Verified completions: —</p><p>Season 2 starts at zero. Only server-checked answers count. Solve arithmetic, sequences, logic, number theory and science challenges.</p><label for="qDifficulty">Difficulty</label><select id="qDifficulty"><option value="easy">Explorer</option><option value="normal" selected>Specialist</option><option value="hard">Master</option></select><div class="row"><button class="btn2" id="qNew">New challenge</button><button class="btn2" id="qSign">Nexus account</button></div><h3 id="qText"></h3><form id="qForm" hidden><label for="qAnswer">Exact integer answer</label><input id="qAnswer" inputmode="numeric" maxlength="32" required placeholder="Answer"><button class="btn" type="submit">Verify answer</button></form><p id="qStatus" role="status"></p></div>`;
+    const q=id=>document.getElementById(id);let current=null,qBusy=false;
+    function showQuest(d){q('qCount').textContent='Verified completions: '+d.completed;current=d.challenge||null;q('qForm').hidden=!current;q('qText').textContent=current?current.question:'Roll a new challenge.';q('qAnswer').value='';}
+    async function quest(action,body){if(qBusy)return;qBusy=true;q('qNew').disabled=true;q('qForm').querySelector('button').disabled=true;
+      try{if(acct?.identity?.kind!=='cloud')throw Error('Sign in to Nexus to use verified quests.');const d=await acct.api('quest/'+action,body?'POST':'GET',body,true);showQuest(d);q('qStatus').textContent=d.message||'Ready.';if(d.correct)q('qStatus').textContent='Verified! Your completion is recorded on the server.'}
+      catch(e){q('qStatus').textContent=e.message}
+      finally{qBusy=false;q('qNew').disabled=false;q('qForm').querySelector('button').disabled=false}
+    }
+    q('qSign').hidden=acct?.identity?.kind==='cloud';q('qSign').onclick=()=>acct?.show();
+    q('qNew').onclick=()=>quest('roll',{difficulty:q('qDifficulty').value});
+    q('qForm').onsubmit=e=>{e.preventDefault();if(current)quest('answer',{id:current.id,answer:q('qAnswer').value.trim()})};
+    quest('status');
   })();
   </script>
 </body>

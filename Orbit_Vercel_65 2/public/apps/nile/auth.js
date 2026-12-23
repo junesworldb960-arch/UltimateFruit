@@ -7,7 +7,7 @@ const owner='junesworldb960@gmail.com';
 function message(e){status.textContent=(e&&e.message?e.message:String(e)).replace(/^Firebase: /,'')}
 function disableAuth(reason){status.textContent=reason;['login','signup','googleLogin','resetPassword'].forEach(id=>$(id).disabled=true)}
 if(!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId || !firebaseConfig.appId){
- disableAuth('Optional Firebase admin access is not configured. Use Orbit / Google account for your shared Orbit profile.');
+ document.getElementById('signedOut').hidden=true;document.getElementById('signedIn').hidden=true;status.textContent=window.NexusAccount?.identity?.kind==='cloud'?'Your Nexus account is already available. Study progress is saved to your selected profile.':'Use the shared Nexus account for your study profile.';
 }else{
  try{
   const [appLib,authLib,dbLib]=await Promise.all([

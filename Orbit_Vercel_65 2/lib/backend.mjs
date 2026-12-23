@@ -139,11 +139,67 @@ async function readPortal(db){
  const row=await db.prepare('SELECT featured,announcement,revision,updated FROM nexus_portal WHERE id=1').first();
  return row?{featured:libraryApps.has(row.featured)?row.featured:'drift',announcement:String(row.announcement).slice(0,180),revision:Number(row.revision),updated:Number(row.updated)}:defaultPortal();
 }
+// Season 2 uses a separate server-verified ledger. Legacy client-only claims are ignored.
+const questInit=new WeakMap();
+async function questSetup(db){
+ if(!questInit.has(db)){
+  const promise=db.prepare('CREATE TABLE IF NOT EXISTS nexus_quest_v2 (user_id TEXT PRIMARY KEY REFERENCES users(id), completed INTEGER NOT NULL DEFAULT 0, challenge_id TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, expires BIGINT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)').run();
+  questInit.set(db,promise);try{await promise}catch(e){questInit.delete(db);throw e}
+ }else await questInit.get(db)
+}
+function questChallenge(difficulty){
+ const level={easy:1,normal:2,hard:3}[difficulty],rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+ const a=3+rnd(12*level),b=2+rnd(8*level),c=2+rnd(9*level),d=2+rnd(6*level);
+ let question,answer;
+ switch(rnd(14)){
+ case 0:question=`Arithmetic: (${a} + ${b}) × ${c} − ${d}`;answer=(a+b)*c-d;break;
+ case 1:question=`Sequence: ${a}, ${a+b}, ${a+2*b}, ${a+3*b}, ?`;answer=a+4*b;break;
+ case 2:question=`Geometric sequence: ${a}, ${a*c}, ${a*c*c}, ?`;answer=a*c*c*c;break;
+ case 3:question=`Solve for x: ${b}x + ${c} = ${a*b+c}`;answer=a;break;
+ case 4:question=`Science: travel at ${a} km/h for ${b} hours. How many kilometers?`;answer=a*b;break;
+ case 5:question=`Geometry: rectangle with sides ${a} and ${b}. What is the perimeter?`;answer=2*(a+b);break;
+ case 6:question=`Hexadecimal: convert 0x${(a*b+c).toString(16).toUpperCase()} to decimal.`;answer=a*b+c;break;
+ case 7:question=`Binary: convert ${(a*b+c).toString(2)} to decimal.`;answer=a*b+c;break;
+ case 8:question=`Modular arithmetic: remainder of ${a*b+c} ÷ ${d}?`;answer=(a*b+c)%d;break;
+ case 9:question=`Algebra: ${a}² − ${b}² = ?`;answer=a*a-b*b;break;
+ case 10:question=`Physics: a ${2*a} kg object moves at ${b} m/s. Kinetic energy in joules (½mv²)?`;answer=a*b*b;break;
+ case 11:question=`Logic: ${a} boxes each contain ${b} blue and ${c} red tokens. Total tokens?`;answer=a*(b+c);break;
+ case 12:question=`Statistics: mean of ${a}, ${a+b}, ${a+2*b}?`;answer=a+b;break;
+ default:question=`A ${100*a} unit resource gains ${b}% of its original value. New total?`;answer=100*a+a*b;
+ }
+ return {id:crypto.randomUUID(),question,answer:String(answer),expires:Date.now()+15*60*1000};
+}
+const questPublic=row=>({completed:Number(row?.completed||0),challenge:row?.challenge_id&&Number(row.expires)>Date.now()&&row.attempts<5?{id:row.challenge_id,question:row.question,expires:Number(row.expires),attemptsRemaining:5-Number(row.attempts)}:null});
+async function quests(req,db,u,route,m,origin){
+ await questSetup(db);
+ const read=()=>db.prepare('SELECT completed,challenge_id,question,expires,attempts FROM nexus_quest_v2 WHERE user_id=?').bind(u.id).first();
+ if(route==='quest/status'&&m==='GET')return response(questPublic(await read()));
+ if(m!=='POST')return response({error:'Method not allowed'},405);
+ if(req.headers.get('Origin')!==origin)return response({error:'Same-origin requests only'},403);
+ if(!await limit(db,req,'quest:'+u.id,100))return response({error:'Quest rate limit reached. Try again later.'},429);
+ const b=await body(req,1024);
+ if(route==='quest/roll'){
+  if(!['easy','normal','hard'].includes(b?.difficulty))return response({error:'Choose a difficulty.'},400);
+  const q=questChallenge(b.difficulty);
+  await db.prepare('INSERT INTO nexus_quest_v2(user_id,completed,challenge_id,question,answer,expires,attempts) VALUES(?,0,?,?,?,?,0) ON CONFLICT(user_id) DO UPDATE SET challenge_id=excluded.challenge_id,question=excluded.question,answer=excluded.answer,expires=excluded.expires,attempts=0').bind(u.id,q.id,q.question,q.answer,q.expires).run();
+  return response(questPublic(await read()));
+ }
+ if(route==='quest/answer'){
+  if(typeof b?.id!=='string'||!/^[a-f0-9-]{36}$/.test(b.id)||typeof b?.answer!=='string'||!/^-?\d{1,32}$/.test(b.answer))return response({error:'Enter an exact integer answer.'},400);
+  const answer=BigInt(b.answer).toString(),now=Date.now();
+  const correct=await db.prepare("UPDATE nexus_quest_v2 SET completed=completed+1,challenge_id='',question='',answer='',expires=0,attempts=0 WHERE user_id=? AND challenge_id=? AND answer=? AND expires>? AND attempts<5 RETURNING completed").bind(u.id,b.id,answer,now).first();
+  if(correct)return response({...questPublic(correct),correct:true});
+  const wrong=await db.prepare('UPDATE nexus_quest_v2 SET attempts=attempts+1 WHERE user_id=? AND challenge_id=? AND expires>? AND attempts<5 RETURNING attempts').bind(u.id,b.id,now).first();
+  return response({...questPublic(await read()),correct:false,message:wrong&&wrong.attempts<5?'Not quite. '+(5-wrong.attempts)+' attempts left.':'Expired or out of attempts. Roll a new challenge.'});
+ }
+ return response({error:'Not found'},404);
+}
 async function ownerDashboard(req,db,u,m,origin){
  if(!isOwner(u))return response({error:'Owner access requires the verified owner Google account.'},403);
  if(m==='GET'){
-  const [portal,users,scores]=await Promise.all([readPortal(db),db.prepare('SELECT COUNT(*) AS n FROM users').first(),db.prepare('SELECT COUNT(*) AS n FROM nexus_scores').first()]);
-  return response({portal,stats:{accounts:Number(users.n),scoreRecords:Number(scores.n)}});
+  await questSetup(db);
+  const [portal,users,scores,google,sessions,quest]=await Promise.all([readPortal(db),db.prepare('SELECT COUNT(*) AS n FROM users').first(),db.prepare('SELECT COUNT(*) AS n FROM nexus_scores').first(),db.prepare('SELECT COUNT(*) AS n FROM google_accounts').first(),db.prepare('SELECT COUNT(DISTINCT user_id) AS n FROM sessions WHERE expires>?').bind(Date.now()).first(),db.prepare('SELECT COALESCE(SUM(completed),0) AS n FROM nexus_quest_v2').first()]);
+  return response({portal,stats:{accounts:Number(users.n),scoreRecords:Number(scores.n),googleAccounts:Number(google.n),activeSessions:Number(sessions.n),verifiedQuests:Number(quest.n)}});
  }
  if(m!=='POST')return response({error:'Method not allowed'},405);
  if(req.headers.get('Origin')!==origin)return response({error:'Same-origin requests only'},403);
@@ -214,6 +270,7 @@ async function accounts(req,env){
  const u=await auth(req,db);if(!u||req.headers.get('X-Nexus-Account')!==u.id)return response({error:'Sign in to the matching account first.'},401);
  if(route==='owner/access'&&m==='GET')return response({owner:isOwner(u)});
  if(route==='owner/dashboard')return await ownerDashboard(req,db,u,m,p.origin);
+ if(route.startsWith('quest/'))return await quests(req,db,u,route,m,p.origin);
  if(route==='library')return await library(req,db,u,m);
  if(route==='password'&&m==='POST'){
   if(u.provider==='google')return response({error:'Manage your password through Google.'},403);
@@ -330,7 +387,7 @@ export default {
     if(!path.startsWith('/api/')){
       if(!env.ASSETS||typeof env.ASSETS.fetch!=='function')return reply({error:'Worker is active, but its ASSETS binding is missing.'},503);
       const r=await env.ASSETS.fetch(request);
-      const html=r.headers.get('Content-Type')?.includes('text/html'),fresh=html||path==='/sw.js'||path==='/build.json'||path==='/refresh.html'||path==='/refresh'||path==='/account.js'||path==='/owner.js'||path==='/hub.css'||path.startsWith('/nexus-launch.')||path==='/google-config.json'||path==='/cloud-check.html';
+      const html=r.headers.get('Content-Type')?.includes('text/html'),fresh=html||path==='/sw.js'||path==='/build.json'||path==='/refresh.html'||path==='/refresh'||path==='/account.js'||path==='/owner.js'||path==='/hub.css'||path.startsWith('/nexus-launch.')||path.startsWith('/apps/dead-signal/')||path.startsWith('/apps/voxel/')||path==='/google-config.json'||path==='/cloud-check.html';
       if(!fresh)return r;
       const out=new Response(r.body,r);
       out.headers.set('Cache-Control','no-cache, must-revalidate');

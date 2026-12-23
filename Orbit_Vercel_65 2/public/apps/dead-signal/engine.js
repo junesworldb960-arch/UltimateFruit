@@ -1,4 +1,4 @@
-import { DIFFICULTIES, SECTORS, UPGRADES, WEAPONS } from "./data.js";
+import { DIFFICULTIES, SECTORS, UPGRADES, WEAPONS, ENEMIES, MAX_WAVES } from "./data.js";
 import { GameAudio } from "./audio.js";
 const WORLD_W = 2400;
 const WORLD_H = 1800;
@@ -30,7 +30,8 @@ export class GameEngine {
   announcementTimer = 4;
   announcement = "SECTOR 07 // SIGNAL LOST";
   tutorialStep = 0;
-  waveDuration = 32;
+  waveDuration = 27;
+  mobileAuto = matchMedia("(pointer: coarse)").matches;
   waveTime = 0;
   wave = 1;
   time = 0;
@@ -68,6 +69,7 @@ export class GameEngine {
     dashX: 0,
     dashY: -1,
     novaCooldown: 0,
+    regenCooldown: 0, regenTime: 0,
     moving: false,
     stride: 0,
   };
@@ -105,6 +107,7 @@ export class GameEngine {
     canvas.addEventListener("pointermove", this.onPointerMove);
     canvas.addEventListener("pointerdown", this.onPointerDown);
     window.addEventListener("pointerup", this.onPointerUp);
+    window.addEventListener("pointercancel", this.onPointerUp);
     canvas.addEventListener("contextmenu", this.onContextMenu);
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * TAU + 0.3;
@@ -127,6 +130,12 @@ export class GameEngine {
     return 14 * Math.pow(0.85, this.upgrade("shockwave"));
   }
 
+  regenMax(){return 25*Math.pow(.84,this.upgrade("regen"))}
+  regenerate(){
+    const p=this.player;if(this.status!=="running"||p.regenCooldown>0||p.hp>=p.maxHp)return;
+    p.regenTime=4;p.regenCooldown=this.regenMax();
+    this.rings.push({x:p.x,y:p.y,radius:8,max:95,life:.8,color:"#aef0b9",width:3});this.audio.tone(440,.2,"sine",.1,820);this.emit()
+  }
   updateSettings(settings) {
     this.settings = settings;
     this.audio.update(settings);
@@ -166,6 +175,7 @@ export class GameEngine {
     if (key === "escape" || key === "p") this.togglePause();
     if (key === " ") this.dash();
     if (key === "e" || key === "q") this.pulse();
+    if(key==="r")this.regenerate();
     if (this.status === "upgrade" && ["1", "2", "3"].includes(key)) {
       const choice = this.choices[Number(key) - 1];
       if (choice) this.selectUpgrade(choice.id);
@@ -193,10 +203,14 @@ export class GameEngine {
   };
   onPointerDown = (event) => {
     this.audio.init();
+    if (event.pointerType === "touch") this.mobileAuto=true;
     if (event.pointerType !== "touch") {
       this.onPointerMove(event);
       if (event.button === 2) this.dash();
-      else this.mouse.down = true;
+      else if(event.button===0){
+        this.mobileAuto=false;this.mouse.down=true;
+        if(this.status==="running"&&this.shotTimer<=0){const p=this.player;this.pointer={x:(this.mouse.x-this.width/2)/this.scale+this.camera.x,y:(this.mouse.y-this.height/2)/this.scale+this.camera.y};p.angle=Math.atan2(this.pointer.y-p.y,this.pointer.x-p.x);this.shoot()}
+      }
     }
   };
   onPointerUp = () => {
@@ -352,7 +366,8 @@ export class GameEngine {
     p.invincible = Math.max(0, p.invincible - dt);
     p.dashCooldown = Math.max(0, p.dashCooldown - dt);
     p.novaCooldown = Math.max(0, p.novaCooldown - dt);
-    p.hp = Math.min(p.maxHp, p.hp + this.upgrade("regen") * 1.5 * dt);
+    p.regenCooldown=Math.max(0,p.regenCooldown-dt);
+    if(p.regenTime>0){const step=Math.min(dt,p.regenTime);p.regenTime-=step;p.hp=Math.min(p.maxHp,p.hp+(6+3*this.upgrade("regen"))*step)}
     const input = this.movementInput();
     const inputLength = Math.hypot(input.x, input.y);
     p.moving = inputLength > 0.08;
@@ -412,7 +427,7 @@ export class GameEngine {
     }
     if (this.mouse.down)
       p.angle = Math.atan2(this.pointer.y - p.y, this.pointer.x - p.x);
-    else if (target) p.angle = Math.atan2(target.y - p.y, target.x - p.x);
+    else if (target && this.mobileAuto) p.angle = Math.atan2(target.y - p.y, target.x - p.x);
     else if (p.moving)
       p.angle +=
         Math.atan2(
@@ -421,27 +436,27 @@ export class GameEngine {
         ) * Math.min(1, dt * 10);
 
     this.shotTimer -= dt;
-    if ((target || this.mouse.down) && this.shotTimer <= 0) this.shoot();
+    if (((target && this.mobileAuto) || this.mouse.down) && this.shotTimer <= 0) this.shoot();
 
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && this.enemies.length < 110) {
       const count = Math.max(
         2,
-        Math.floor((1.8 + this.wave * 0.4) * this.difficulty.count),
+        Math.min(9, Math.floor((1.6 + this.wave * 0.35) * this.difficulty.count)),
       );
       for (let i = 0; i < count; i++) this.spawnEnemy();
       this.spawnTimer =
-        Math.max(0.32, 1.5 - this.wave * 0.09) / this.difficulty.count;
+        Math.max(0.48, 1.6 - this.wave * 0.065) / this.difficulty.count;
     }
     if (
-      (this.wave === 5 || this.wave === 10) &&
+      (this.wave % 5 === 0) &&
       !this.bossSpawned &&
       this.waveTime > 1.5
     ) {
       this.spawnEnemy("boss");
       this.bossSpawned = true;
       this.announcement =
-        this.wave === 10
+        this.wave === MAX_WAVES
           ? "THE OVERSEER // FINAL CONTACT"
           : "WARNING // THE WARDEN APPROACHES";
       this.announcementTimer = 5;
@@ -450,18 +465,18 @@ export class GameEngine {
     }
     const liveBoss = this.enemies.some((e) => e.type === "boss" && !e.dead);
     if (this.waveTime >= this.waveDuration && !liveBoss) {
-      if (this.wave >= 10) {
+      if (this.wave >= MAX_WAVES) {
         this.finish(true);
         return;
       }
       this.wave++;
       this.waveTime = 0;
       this.bossSpawned = false;
-      this.player.hp = Math.min(p.maxHp, p.hp + 8);
+
       for (const pickup of this.pickups)
         if (pickup.type === "xp") pickup.magnetized = true;
       this.announcement =
-        this.wave === 5 || this.wave === 10
+        this.wave % 5 === 0
           ? `WAVE ${this.wave.toString().padStart(2, "0")} // SOMETHING IS COMING`
           : `WAVE ${this.wave.toString().padStart(2, "0")} // STAY IN THE FIGHT`;
       this.announcementTimer = 3;
@@ -522,7 +537,7 @@ export class GameEngine {
         color: critical ? "#ffffff" : w.color,
         hit: [],
         critical,
-        explosive: w.id === "nova",
+        explosive: w.id === "nova" || !!w.explosive,
       });
     }
     this.shotTimer = w.interval * Math.pow(0.85, this.upgrade("firerate"));
@@ -544,10 +559,16 @@ export class GameEngine {
     let type = forceType || "crawler";
     if (!forceType) {
       const roll = Math.random();
-      if (this.wave >= 7 && roll < 0.13) type = "splitter";
-      else if (this.wave >= 4 && roll < 0.25) type = "brute";
-      else if (this.wave >= 3 && roll < 0.4) type = "spitter";
-      else if (this.wave >= 2 && roll < 0.6) type = "runner";
+      if(this.wave>=15&&roll<.09)type="herald";
+      else if(this.wave>=12&&roll<.17)type="guardian";
+      else if(this.wave>=9&&roll<.25)type="bomber";
+      else if(this.wave>=7&&roll<.32)type="sentinel";
+      else if(this.wave>=5&&roll<.39)type="charger";
+      else if(this.wave>=3&&roll<.46)type="wisp";
+      else if (this.wave >= 7 && roll < 0.55) type = "splitter";
+      else if (this.wave >= 4 && roll < 0.63) type = "brute";
+      else if (this.wave >= 3 && roll < 0.73) type = "spitter";
+      else if (this.wave >= 2 && roll < 0.86) type = "runner";
     }
     const angle = random(0, TAU);
     const radius = random(560, 790);
@@ -562,7 +583,8 @@ export class GameEngine {
       brute: [175, 48, 26, 24],
       splitter: [95, 80, 18, 19],
       fragment: [18, 160, 8, 8],
-      boss: [this.wave === 10 ? 5200 : 2200, 54, 32, 49],
+      charger:[65,94,19,15],sentinel:[86,52,16,20],wisp:[19,172,9,9],bomber:[115,60,20,22],guardian:[260,46,28,28],herald:[155,53,21,24],
+      boss: [1800+this.wave*145, 54, 32, 49],
     };
     const [hp, speed, damage, bodyRadius] = stats[type];
     const scale = type === "boss" ? 1 : 1 + (this.wave - 1) * 0.11;
@@ -635,8 +657,10 @@ export class GameEngine {
       e.angle = Math.atan2(p.y - e.y, p.x - e.x);
       const distance = dist(e, p);
       let speed = e.speed;
-      if (e.type === "spitter" && distance < 350)
+      if (["spitter","sentinel","herald"].includes(e.type) && distance < 350)
         speed = distance < 230 ? -e.speed * 0.7 : 0;
+      if(e.type==="wisp"){e.angle+=Math.sin(e.phase*2)*.6}
+      if(e.type==="charger"&&e.attack<=0&&distance<430){e.vx+=Math.cos(e.angle)*410;e.vy+=Math.sin(e.angle)*410;e.attack=3.8;this.rings.push({x:e.x,y:e.y,radius:10,max:48,life:.45,color:"#efb875",width:2})}
       if (e.type === "boss") {
         if (e.attack <= 0) {
           const secondPhase = e.hp < e.maxHp * 0.5;
@@ -666,7 +690,9 @@ export class GameEngine {
             e.vy += Math.sin(e.angle) * 450;
           }
         }
-      } else if (e.type === "spitter" && e.attack <= 0 && distance < 700) {
+      } else if(e.type==="sentinel"&&e.attack<=0&&distance<700){for(let j=-1;j<=1;j++)this.enemyBullet(e,e.angle+j*.18,245,12,4);e.attack=3.2}
+      else if(e.type==="herald"&&e.attack<=0&&distance<750){this.enemyBullet(e,e.angle,290,16,5);if(this.enemies.length<105)this.spawnEnemy("wisp",{x:e.x+20,y:e.y+20});e.attack=5.2}
+      else if (e.type === "spitter" && e.attack <= 0 && distance < 700) {
         this.enemyBullet(e, e.angle, 220, 12, 5);
         e.attack = 2.2 + random(0, 0.7);
       }
@@ -787,7 +813,7 @@ export class GameEngine {
             if (dist(b, e) < b.radius + e.radius) {
               this.damageEnemy(e, b.damage, b.critical);
               b.hit.push(e.id);
-              if (this.weapon.id === "arc")
+              if (this.weapon.id === "arc" || this.weapon.chain)
                 this.chainLightning(e, b.damage * 0.7);
               if (b.explosive) {
                 this.explode(b);
@@ -862,6 +888,7 @@ export class GameEngine {
   }
 
   damageEnemy(e, damage, critical) {
+    if(e.type==="guardian")damage*=.72;
     if (e.dead) return;
     e.hp -= damage;
     e.hit = 0.1;
@@ -921,7 +948,8 @@ export class GameEngine {
       this.upgrade("lifesteal") > 0 &&
       Math.random() < this.upgrade("lifesteal") * 0.2
     )
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 4);
+      this.pickups.push({x:e.x,y:e.y,type:"health",value:4,radius:6,phase:0});
+    if(e.type==="bomber")for(let i=0;i<8;i++)this.enemyBullet(e,i*TAU/8,185,9,4);
     if (e.type === "splitter") {
       this.spawnEnemy("fragment", { x: e.x - 13, y: e.y });
       this.spawnEnemy("fragment", { x: e.x + 13, y: e.y });
@@ -931,7 +959,7 @@ export class GameEngine {
       this.shake = 16;
       this.flash = 0.2;
       this.announcement =
-        this.wave === 10
+        this.wave === MAX_WAVES
           ? "THREAT ELIMINATED // HOLD FOR EXTRACTION"
           : "WARDEN DOWN // KEEP GOING";
       this.announcementTimer = 4;
@@ -1012,7 +1040,7 @@ export class GameEngine {
     this.xpNeed = Math.floor(
       14 + (this.level - 1) * 8 + Math.pow(this.level, 1.35),
     );
-    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8);
+
     const pool = UPGRADES.filter((u) => this.upgrade(u.id) < u.max);
     if (pool.length === 0) {
       this.player.hp = this.player.maxHp;
@@ -1185,9 +1213,10 @@ export class GameEngine {
       dashMax: this.dashMax(),
       nova: this.player.novaCooldown,
       novaMax: this.novaMax(),
+      regen:this.player.regenCooldown,regenTime:this.player.regenTime,regenMax:this.regenMax(),maxWaves:MAX_WAVES,
       boss: boss
         ? {
-            name: this.wave === 10 ? "THE OVERSEER" : "THE WARDEN",
+            name: this.wave === MAX_WAVES ? "THE OVERSEER" : "THE WARDEN",
             hp: boss.hp,
             maxHp: boss.maxHp,
           }
@@ -1206,7 +1235,7 @@ export class GameEngine {
     const s = this.sector;
     c.fillStyle = s.floor;
     c.fillRect(0, 0, WORLD_W, WORLD_H);
-    let seed = s.id === "outpost" ? 42 : s.id === "foundry" ? 123 : 777;
+    let seed = s.id === "outpost" ? 42 : s.id === "foundry" ? 123 : s.id==="void"?777:[...s.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%2147483646,113)||1;
     const rng = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
@@ -1458,6 +1487,7 @@ export class GameEngine {
   }
 
   enemyColor(e) {
+    const entry=ENEMIES.find(x=>x.id===e.type);if(entry)return entry.color;
     return e.type === "runner"
       ? "#eac57c"
       : e.type === "spitter"
@@ -1945,6 +1975,7 @@ export class GameEngine {
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("contextmenu", this.onContextMenu);
     window.removeEventListener("pointerup", this.onPointerUp);
+    window.removeEventListener("pointercancel", this.onPointerUp);
     this.audio.dispose();
   }
 }

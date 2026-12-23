@@ -2,7 +2,7 @@
 'use strict';
 if(window.NexusAccount)return;
 // Keep legacy launchers quiet even when an older HTML page was served from cache.
-try{const style=document.createElement('style');style.textContent='header #connection,header #profileGreeting{display:none!important}';(document.head||document.documentElement).append(style)}catch{}
+try{const style=document.createElement('style');style.textContent='header #connection,header #profileGreeting{display:none!important}body:has(#nxLegacyAccount) #logInOpen,body:has(#nxLegacyAccount) #accountOpen{display:none!important}';(document.head||document.documentElement).append(style)}catch{}
 const key='nexus.identity.v1',guest={id:'guest',kind:'guest',name:'Guest'},profiles='nexus.localProfiles.v1',vaultKey='nexus.cloudVault.v1';
 const read=(k,d,store=localStorage)=>{try{return JSON.parse(store.getItem(k))??d}catch{return d}};
 const vault=()=>read(vaultKey,{}),legacy=id=>Object.values(vault()).some(a=>a?.id===id);
@@ -133,6 +133,26 @@ function syncOriginalGames(id){
  }catch{}
 }
 syncOriginalGames(identity);
+function unifyLegacyControls(){
+ if(!document.body)return;
+ const root=document.createElement('style');root.textContent='[data-nx-legacy-auth]{display:none!important}#nxLegacyAccount{white-space:nowrap;max-width:100%;font:inherit;padding:8px 12px;border:1px solid currentColor;border-radius:9px;background:transparent;color:inherit;cursor:pointer}';
+ document.head.append(root);
+ const path=location.pathname;
+ if(path.includes('/apps/calculator/')){const login=document.getElementById('accountLogin'),create=document.getElementById('accountCreate');if(login)login.textContent='Unlock saved AI key';if(create)create.textContent='Create an encrypted key vault';return}
+ const selectors=path.includes('/apps/four/')?'#logInOpen,#accountOpen':path.includes('/apps/keystory/')?'.account-quick,.account-wrap,.ks-auth-button':path.includes('/apps/chess/')?'#profile-entry':null;
+ if(!selectors)return;
+ const refresh=()=>{
+  const legacy=[...document.querySelectorAll(selectors)];
+  if(!legacy.length)return;
+  for(const x of legacy)x.dataset.nxLegacyAuth='true';legacy[0].closest('.account-actions')?.removeAttribute('data-pending');
+  let b=document.getElementById('nxLegacyAccount');
+  if(!b){b=document.createElement('button');b.id='nxLegacyAccount';b.type='button';b.onclick=()=>show();legacy[0].before(b)}
+  b.textContent=identity.kind==='guest'?'Nexus account':identity.name;
+ };
+ refresh();const observer=new MutationObserver(()=>{if(!document.getElementById('nxLegacyAccount')||[...document.querySelectorAll(selectors)].some(x=>!x.hasAttribute('data-nx-legacy-auth')))refresh()});
+ observer.observe(document.body,{childList:true,subtree:true});
+}
+document.addEventListener('DOMContentLoaded',unifyLegacyControls,{once:true});
 const scope=k=>ownStorageKey(k);
 // Orbit mission ledger. One browser-local record per selected player.
 const orbitMission=(()=>{
@@ -376,9 +396,10 @@ function refreshIdentityFromStorage(){
   if(!n){n=el('button','Profile changed in another tab. Return to menu, then reload.',document.body);n.id='nxSwitchNotice';n.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99998;max-width:90vw;padding:10px;color:#fff;background:#263a4b;border:1px solid #7ef2c8;border-radius:8px';n.onclick=refreshIdentityFromStorage}
  })
 }
+let statusPending=null;
 async function status(){
- const d=await api('status');
- confirmed=verified(d.user)&&d.user.id===identity.id;labels();return d
+ if(!statusPending)statusPending=api('status').finally(()=>{statusPending=null});
+ const d=await statusPending;confirmed=verified(d.user)&&d.user.id===identity.id;labels();return d
 }
 const queueKey=scope('nexus.sync.pending.2'),personal=new Map();
 const scoreName=game=>game==='dead-signal'?'deadsignal_run':game==='riftbound'?'riftbound_run':game;
@@ -491,9 +512,9 @@ function profileActivity(host){
 // Per-profile, per-game display and dock preferences. No game data is reset.
 const displayKey=()=>scope('orbit.display.v1.'+(appId||'home'));
 const dockPositions=['br','bl','tr','tl','bc'];
-let displayPref=(()=>{const v=read(displayKey(),{});return {brightness:Math.max(1,Math.min(2.5,Number(v?.brightness)||(appId==='dead-signal'?1.15:1))),position:dockPositions.includes(v?.position)?v.position:appId==='dead-signal'?'bc':'br'}})();
+let displayPref=(()=>{const v=read(displayKey(),{});return {brightness:Math.max(.55,Math.min(2.5,Number(v?.brightness)||(appId==='dead-signal'?1.15:appId==='voxel'?.85:1))),position:dockPositions.includes(v?.position)?v.position:appId==='dead-signal'?'bc':'br'}})();
 function applyDisplay(){
- document.documentElement.classList.toggle('orbit-canvas-boost',displayPref.brightness>1);
+ document.documentElement.classList.toggle('orbit-canvas-boost',displayPref.brightness!==1);
  document.documentElement.style.setProperty('--orbit-canvas-boost',String(displayPref.brightness));
  if(dock)dock.dataset.position=displayPref.position;
 }
@@ -514,6 +535,47 @@ function gameProfile(host){
  let bestScore=0;
  for(const key of ['run','daily','gauntlet','marathon','cup','packs','trail'])bestScore=Math.max(bestScore,Number(read(scope('nexus.best.'+prefix+'_'+key),0))||0);
  el('p',bestScore>0?'Personal best · '+bestScore.toLocaleString():'No supported personal best recorded yet.',box);
+ const coaching=el('details','',box);el('summary','Practice goals & game notebook',coaching);
+ const tips={
+ voxel:['Gather wood and craft a basic tool','Build a safe shelter before sunset','Explore a cave and return safely'],
+ four:['Solve five puzzles without hints','Try a new number range','Compare two different solutions'],
+ summit:['Clear a new challenge tier','Practice ten difficult number sets','Review a mistake and retry'],
+ drift:['Try a new gravity field','Complete a route without crashing','Improve a previous star rating'],
+ chess:['Analyze a tactical position','Play a match and review three moves','Practice endgame technique'],
+ calculator:['Master a new lesson','Solve a drill without a calculator','Review your weakest topic'],
+ keystory:['Complete a typing sprint','Practice accuracy above speed','Try a new story passage'],
+ wordwise:['Discover five new words','Practice a challenging spelling set','Replay a vocabulary drill'],
+ nile:['Explore an unfamiliar dynasty','Build a three-event timeline','Compare two historical periods'],
+ arcade:['Try an unplayed minigame','Improve a personal best','Complete three different arcade rounds'],
+ studio:['Create a 16-step original beat','Draw a pixel-art sprite','Try a new color palette'],
+ zen:['Run a focused work session','Organize three goals','Finish a breathing exercise'],
+ lab:['Build a small HTML project','Try a CSS gradient','Experiment with a JavaScript interaction'],
+ christmas:['Learn a piano melody','Create a greeting card','Try the gift-catching challenge'],
+ arcade2:['Complete a festive minigame','Practice a timing challenge','Try three different modes'],
+ games2:['Beat a puzzle challenge','Try a memory game','Improve a typing sprint'],
+ lab2:['Compare travel speeds below 1 km/h','Explore exact prime factors','Compare kinetic energy at two speeds'],
+ mega:['Explore a new seeded maze','Create a fractal','Try a new chord progression'],
+ vault:['Try an unfamiliar arcade game','Practice a high-score run','Improve a reaction time'],
+ arena2:['Complete a focused arcade session','Try three modes','Practice a perfect combo'],
+ music:['Record an original rhythm','Try an ear-training drill','Compose a short chord sequence'],
+ trivia:['Solve a word scramble','Try a timed math round','Review incorrect trivia answers'],
+ riftbound:['Try a different expedition loadout','Practice avoiding hazards','Explore a new sector'],
+ 'dead-signal':['Use manual fire and active regen','Try a new armory weapon','Reach the next boss wave'],
+ 'hyper-suite':['Buy a generator using earned energy','Complete a verified quest','Create a new seeded challenge'],
+ expedition:['Try a new puzzle engine','Beat a previous time','Share a challenge seed'],
+ frontier:['Build a balanced colony','Research a new technology','Complete a weather mission']
+ };
+ const goals=tips[appId]||['Try a new activity'],goalKey=scope('orbit.practice.v2.'+appId),stored=read(goalKey,{index:0,minutes:15,baseline:Math.floor(row.seconds||0),note:''});
+ const goalLabel=el('p',goals[(Number(stored.index)||0)%goals.length]||goals[0],coaching);
+ const next=el('button','Next practice idea',coaching);next.type='button';next.onclick=()=>{stored.index=((Number(stored.index)||0)+1)%goals.length;goalLabel.textContent=goals[stored.index];persist()};
+ const targetLabel=el('label','Practice time goal (minutes)',coaching),target=el('select','',targetLabel);for(const n of [5,10,15,25,45,60])target.add(new Option(n+' min',String(n)));target.value=String(stored.minutes||15);
+ const progress=el('progress','',coaching);progress.max=1;progress.setAttribute('aria-label','Local practice time progress');
+ const status=el('p','',coaching);
+ const notebook=el('textarea','',coaching);notebook.placeholder='Private game strategies and observations';notebook.setAttribute('aria-label','Game notebook');notebook.maxLength=4000;notebook.value=String(stored.note||'');
+ function persist(){try{localStorage.setItem(goalKey,JSON.stringify(stored))}catch{}}
+ function update(){flushActivity();const seconds=Math.max(0,(activity()[appId]?.seconds||0)-(Number(stored.baseline)||0)),goal=60*(Number(stored.minutes)||15);progress.value=Math.min(1,seconds/goal);status.textContent=Math.floor(seconds/60)+' / '+stored.minutes+' min · local practice, no verified quest rewards'}
+ target.onchange=()=>{stored.minutes=Number(target.value);persist();update()};notebook.oninput=()=>{stored.note=notebook.value;persist()};
+ const restart=el('button','Start a new practice session',coaching);restart.type='button';restart.onclick=()=>{flushActivity();stored.baseline=activity()[appId]?.seconds||0;persist();update()};update();
  const achievements=el('div','',box);el('h3','Activity milestones',achievements);
  for(const [name,done] of [['First visit',row.visits>=1],['Regular player',row.visits>=10],['One hour in game',row.seconds>=3600],['Personal record',bestScore>0]])el('p',(done?'✓ ':'○ ')+name,achievements);
  if(row.last)el('p','Last active · '+new Date(row.last).toLocaleDateString(),box);
@@ -522,11 +584,11 @@ function gameProfile(host){
 function displayPanel(host){
  const panel=el('details','',host);panel.id='nxDisplayPanel';panel.className='nx-display-panel';el('summary','Display & profile dock',panel);
  const label=el('label','Game canvas brightness',panel),readout=el('strong',' '+Math.round(displayPref.brightness*100)+'%',label);
- const range=el('input','',label);range.type='range';range.min='1';range.max='2.5';range.step='.05';range.value=displayPref.brightness;range.setAttribute('aria-label','Game canvas brightness');
- const update=v=>{displayPref.brightness=Math.max(1,Math.min(2.5,Number(v)||1));range.value=displayPref.brightness;readout.textContent=' '+Math.round(displayPref.brightness*100)+'%';saveDisplay()};
+ const range=el('input','',label);range.type='range';range.min='.55';range.max='2.5';range.step='.05';range.value=displayPref.brightness;range.setAttribute('aria-label','Game canvas brightness');
+ const update=v=>{displayPref.brightness=Math.max(.55,Math.min(2.5,Number(v)||1));range.value=displayPref.brightness;readout.textContent=' '+Math.round(displayPref.brightness*100)+'%';saveDisplay()};
  range.oninput=()=>update(range.value);
- const row=el('div','',panel);for(const [name,v] of [['Normal',1],['Bright',1.4],['High contrast',2],['Maximum',2.5]]){const b=el('button',name,row);b.type='button';b.onclick=()=>update(v)}
- el('p','Canvas display boost is saved for this game and profile. Dead Signal also has its own arena lighting control.',panel);
+ const row=el('div','',panel);for(const [name,v] of [['Dim',.75],['Normal',1],['Bright',1.4],['High contrast',2],['Maximum',2.5]]){const b=el('button',name,row);b.type='button';b.onclick=()=>update(v)}
+ el('p','Canvas brightness is saved for this game and profile. Dead Signal also has its own arena lighting control.',panel);
  const pos=el('label','Profile dock position',panel),select=el('select','',pos);
  for(const [value,text] of [['br','Bottom right'],['bl','Bottom left'],['tr','Top right'],['tl','Top left'],['bc','Bottom center']])select.add(new Option(text,value));
  select.value=displayPref.position;select.onchange=()=>{displayPref.position=select.value;saveDisplay()};
@@ -606,7 +668,7 @@ function show(section){
   }
   btn(actRow,'Return to guest',()=>enterDevice(guest))
  }
- const gSection=el('section','',d);gSection.className='nx-google-box';
+ const gSection=el('section','',d);gSection.className='nx-google-box';gSection.hidden=identity.kind==='cloud';
  d.insertBefore(gSection,qSection);
  el('h3',isGoogleProfile(identity)?'Google account':'Sign in with Google',gSection);
  if(isGoogleProfile(identity)){
@@ -695,7 +757,7 @@ function show(section){
   })
  }
  d.addEventListener('keydown',e=>e.stopPropagation());
- d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.showModal();if(section==='display'){displayBox.open=true;displayBox.scrollIntoView({block:'nearest'})}renderGoogleBtn();
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.showModal();if(section==='display'){displayBox.open=true;displayBox.scrollIntoView({block:'nearest'})}if(!gSection.hidden)renderGoogleBtn();
  function signin(){
   const tabs=el('div','',cloud),login=btn(tabs,'Sign in',()=>mode(false)),signup=btn(tabs,'Create account',()=>mode(true));
   const form=el('form','',cloud),u=field(form,'Username','text','username'),p=field(form,'Password','password','current-password'),confirm=field(form,'Confirm password','password','new-password');
@@ -721,7 +783,8 @@ function show(section){
   cloud.replaceChildren();msg.textContent='';info.textContent='Checking cloud connection…';
   try{
    const s=await status();info.textContent='Connected · '+(s.worlds?'Cloud scores and manual world backups':'Cloud scores enabled')+'. Other game progress stays on this device.';
-   if(!verified(s.user)){signin();return}
+   if(!verified(s.user)){if(gSection.hidden){gSection.hidden=false;renderGoogleBtn()}signin();return}
+   if(s.user.id===identity.id){gSection.hidden=true;generation++;gHost.replaceChildren();}
    if(s.user.id!==identity.id)btn(cloud,'Resume '+s.user.username,async()=>{await before();enter(account(s.user))},'nx-primary');
    else{
     el('h3',s.user.username,cloud);
@@ -737,7 +800,7 @@ function show(section){
     btn(cloud,'Sign out everywhere',async()=>{await before();await api('logout-all','POST',{},true);try{window.google?.accounts?.id?.disableAutoSelect?.()}catch{}enter(guest)})
    }
    btn(cloud,'Sign out',async()=>{await before();await api('logout','POST',{});try{window.google?.accounts?.id?.disableAutoSelect?.()}catch{}enter(guest)})
-  }catch(e){info.textContent='One sign-in works across all 27 Orbit apps · Saved in this browser';msg.textContent=e.code==='NO_CLOUD'?'':e.message;cloud.replaceChildren();if(e.code!=='NO_CLOUD')btn(cloud,'Retry connection',connect)}
+  }catch(e){info.textContent='One sign-in works across all 27 Orbit apps · Saved in this browser';msg.textContent=e.code==='NO_CLOUD'?'':e.message;cloud.replaceChildren();if(e.code!=='NO_CLOUD')btn(cloud,'Retry connection',connect);if(gSection.hidden){gSection.hidden=false;renderGoogleBtn()}}
  }
  connect()
 }

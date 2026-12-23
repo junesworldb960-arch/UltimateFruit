@@ -119,6 +119,8 @@ export const WEAPONS = [
   },
 ];
 
+WEAPONS.push(...[{"id": "needle", "name": "NEEDLE", "designation": "NX-11", "type": "PRECISION BURST", "description": "Fast single-shot energy bolts.", "damage": 24, "interval": 0.23, "speed": 1100, "pellets": 1, "spread": 0.025, "pierce": 1, "color": "#7cdbc7", "cost": 180, "stats": [65, 74, 85]}, {"id": "ion", "name": "ION SPIRAL", "designation": "IX-22", "type": "ION REPEATER", "description": "Rapid wide-angle plasma fan.", "damage": 12, "interval": 0.13, "speed": 700, "pellets": 3, "spread": 0.4, "pierce": 0, "color": "#b3f991", "cost": 340, "stats": [61, 91, 50]}, {"id": "comet", "name": "COMET", "designation": "CM-44", "type": "COMET CASTER", "description": "Slow explosive orb with area damage.", "damage": 85, "interval": 0.88, "speed": 470, "pellets": 1, "spread": 0.02, "pierce": 0, "color": "#fcbd78", "cost": 800, "stats": [100, 28, 62], "explosive": true}, {"id": "lattice", "name": "LATTICE", "designation": "LT-09", "type": "CHAIN EMITTER", "description": "Arcs between nearby hostiles.", "damage": 32, "interval": 0.36, "speed": 950, "pellets": 1, "spread": 0.02, "pierce": 1, "color": "#aa9bfa", "cost": 650, "stats": [76, 64, 78], "chain": true}, {"id": "glacier", "name": "GLACIER", "designation": "GL-19", "type": "CRYO FAN", "description": "Four long-range piercing shards.", "damage": 19, "interval": 0.51, "speed": 940, "pellets": 4, "spread": 0.28, "pierce": 2, "color": "#9deaff", "cost": 600, "stats": [82, 51, 83]}, {"id": "prism", "name": "PRISM", "designation": "PR-33", "type": "LIGHT REPEATER", "description": "Two precise, high-speed beams.", "damage": 28, "interval": 0.29, "speed": 1280, "pellets": 2, "spread": 0.06, "pierce": 1, "color": "#f4efaa", "cost": 900, "stats": [91, 68, 95]}, {"id": "vortex", "name": "VORTEX", "designation": "VX-04", "type": "WIDE PLASMA", "description": "Seven projectiles make space.", "damage": 14, "interval": 0.55, "speed": 580, "pellets": 7, "spread": 0.75, "pierce": 0, "color": "#edb5ff", "cost": 750, "stats": [85, 47, 44]}, {"id": "ember", "name": "EMBER", "designation": "EM-15", "type": "PULSE CARBINE", "description": "Reliable rapid orange bolts.", "damage": 17, "interval": 0.12, "speed": 880, "pellets": 1, "spread": 0.09, "pierce": 0, "color": "#ff976c", "cost": 480, "stats": [62, 89, 67]}, {"id": "quasar", "name": "QUASAR", "designation": "QS-70", "type": "HEAVY BEAM", "description": "Powerful piercing pulse.", "damage": 105, "interval": 1.02, "speed": 1550, "pellets": 1, "spread": 0, "pierce": 6, "color": "#aef0ff", "cost": 1200, "stats": [100, 24, 100]}, {"id": "echo", "name": "ECHO", "designation": "EC-07", "type": "TWIN ARC", "description": "Two chaining pulses.", "damage": 21, "interval": 0.32, "speed": 840, "pellets": 2, "spread": 0.18, "pierce": 0, "color": "#93b7f6", "cost": 1050, "stats": [83, 66, 73], "chain": true}, {"id": "nebula", "name": "NEBULA", "designation": "NB-88", "type": "PLASMA BURST", "description": "Three explosive projectiles.", "damage": 38, "interval": 0.95, "speed": 520, "pellets": 3, "spread": 0.22, "pierce": 0, "color": "#f6aac8", "cost": 1500, "stats": [100, 32, 60], "explosive": true}, {"id": "zenith", "name": "ZENITH", "designation": "ZN-99", "type": "ULTIMATE EMITTER", "description": "Precision spread with strong piercing.", "damage": 44, "interval": 0.42, "speed": 1220, "pellets": 3, "spread": 0.12, "pierce": 3, "color": "#f1dd89", "cost": 2000, "stats": [100, 63, 95]}]);
+
 export const SECTORS = [
   {
     id: "outpost",
@@ -158,6 +160,8 @@ export const SECTORS = [
   },
 ];
 
+SECTORS.push(...[{"id": "cryovault", "name": "CRYO VAULT", "number": "19", "subtitle": "COLD STORAGE GONE SILENT.", "description": "Cold storage gone silent.", "color": "#89d9f2", "floor": "#304b57", "tile": "#3b5e6a", "wall": "#527680"}, {"id": "orchard", "name": "SPORE ORCHARD", "number": "23", "subtitle": "AN OVERGROWN RESEARCH GREENHOUSE.", "description": "An overgrown research greenhouse.", "color": "#90d5a4", "floor": "#2e493b", "tile": "#3b5846", "wall": "#496957"}, {"id": "relay", "name": "LAST RELAY", "number": "31", "subtitle": "THE OUTER COMMUNICATIONS DECK.", "description": "The outer communications deck.", "color": "#e3c471", "floor": "#4c4635", "tile": "#5e5540", "wall": "#71694f"}, {"id": "abyss", "name": "ABYSS TERMINAL", "number": "42", "subtitle": "A REMOTE TERMINAL WITH DENSE CORRIDORS.", "description": "A remote terminal with dense corridors.", "color": "#d0a8ff", "floor": "#40364f", "tile": "#504262", "wall": "#665479"}]);
+
 export const DIFFICULTIES = [
   {
     id: "recruit",
@@ -188,6 +192,9 @@ export const DIFFICULTIES = [
   },
 ];
 
+DIFFICULTIES.unshift({id:"training",name:"TRAINING",description:"Lower threat and slower enemy waves.",health:.62,damage:.42,count:.7,reward:.7});
+DIFFICULTIES.push({id:"inferno",name:"INFERNO",description:"Aggressive waves and tougher mobs.",health:1.65,damage:1.6,count:1.45,reward:2.8},{id:"eclipse",name:"ECLIPSE",description:"Maximum threat. Master every ability.",health:1.95,damage:1.85,count:1.6,reward:3.5});
+export const MAX_WAVES=20;
 export const UPGRADES = [
   {
     id: "damage",
@@ -229,7 +236,7 @@ export const UPGRADES = [
     id: "regen",
     name: "SECOND WIND",
     category: "SURVIVAL",
-    description: "Regenerate 1.5 health per second. Just keep breathing.",
+    description: "Active regeneration restores more health and recharges faster. Press R to activate.",
     icon: "activity",
     rarity: "rare",
     max: 4,
@@ -319,7 +326,7 @@ export const UPGRADES = [
     id: "lifesteal",
     name: "BLOOD CIRCUIT",
     category: "SURVIVAL",
-    description: "Every kill has a 20% chance to restore 4 health.",
+    description: "Kills have a greater chance to drop a small health pickup.",
     icon: "droplet",
     rarity: "rare",
     max: 4,
@@ -393,10 +400,12 @@ export const ENEMIES = [
     threat: 5,
     color: "#f07865",
     description:
-      "The station was built to contain it. The station failed. Appears on waves five and ten.",
+      "The station was built to contain it. The station failed. Appears at every fifth wave.",
     tip: "Watch the rings. Keep your dash for its charge.",
   },
 ];
+
+ENEMIES.push(...[{"id": "charger", "name": "THE CHARGER", "label": "CHARGE / BURST", "threat": 3, "color": "#efb875", "description": "Telegraphs a burst then rushes toward you.", "tip": "Move sideways during its charge."}, {"id": "sentinel", "name": "THE SENTINEL", "label": "RANGED / SPREAD", "threat": 4, "color": "#87d9f1", "description": "Stays at range and fires a fan of energy.", "tip": "Use cover and strafe between bolts."}, {"id": "wisp", "name": "THE WISP", "label": "SWARM / EVASIVE", "threat": 2, "color": "#b3f2be", "description": "Small and quick; changes direction abruptly.", "tip": "Use a wide-spread weapon."}, {"id": "bomber", "name": "THE SHATTERER", "label": "VOLATILE / RING", "threat": 4, "color": "#fb9e87", "description": "Releases a radial energy ring when defeated.", "tip": "Keep distance before finishing it."}, {"id": "guardian", "name": "THE GUARDIAN", "label": "SHIELD / HEAVY", "threat": 5, "color": "#d8c4fa", "description": "Resists incoming weapon damage.", "tip": "Use sustained fire and the pulse."}, {"id": "herald", "name": "THE HERALD", "label": "RANGED / SUMMONER", "threat": 5, "color": "#e3d487", "description": "Calls wisps and sends long-range energy bolts.", "tip": "Prioritize it before the swarm grows."}]);
 
 export const DEFAULT_CONFIG = {
   weapon: "vanguard",
@@ -560,7 +569,7 @@ export const ACHIEVEMENTS = [
   {
     id: "win",
     name: "SIGNAL RESTORED",
-    description: "Survive all 10 waves and extract.",
+    description: "Extract successfully from a full run.",
     check: (s) => s.victories >= 1,
     icon: "radio",
   },

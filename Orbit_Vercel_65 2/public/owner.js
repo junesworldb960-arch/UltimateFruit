@@ -19,11 +19,12 @@ async function read(){
  try{
   const d=await account.api('owner/dashboard','GET',undefined,true);
   if(!d.portal||!d.stats)throw Error('Unexpected server response.');
-  $('accounts').textContent=d.stats.accounts.toLocaleString();$('scores').textContent=d.stats.scoreRecords.toLocaleString();loadSettings(d.portal);gate(true);status.textContent='Owner access verified.';
+  $('accounts').textContent=d.stats.accounts.toLocaleString();$('scores').textContent=d.stats.scoreRecords.toLocaleString();$('google-count').textContent=d.stats.googleAccounts.toLocaleString();$('active-count').textContent=d.stats.activeSessions.toLocaleString();$('quest-count').textContent=d.stats.verifiedQuests.toLocaleString();loadSettings(d.portal);gate(true);status.textContent='Owner access verified.';
  }catch(e){status.textContent=e.message}
  finally{busyState(false)}
 }
 $('retry').onclick=read;
+$('copy-site').onclick=async()=>{try{await navigator.clipboard.writeText(new URL('./index.html',location.href).href);status.textContent='Public link copied.'}catch{status.textContent=new URL('./index.html',location.href).href}};
 $('reload').onclick=()=>{if(confirm('Reload published settings? Unsaved edits will be discarded.'))read()};
 $('clear').onclick=()=>{announcement.value='';preview();announcement.focus()};
 form.addEventListener('submit',async event=>{

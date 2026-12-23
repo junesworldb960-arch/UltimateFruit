@@ -803,3 +803,7 @@ th {
 .hud-center{background:rgba(9,15,13,.88);padding:5px 14px 7px;border-radius:10px;border:1px solid rgba(203,244,183,.22)}
 .hud-center .hud-mono{color:#d3e4cf}
 @media(max-width:500px){.hud-center{padding:4px 6px}.hud-wave{font-size:20px}.hud-center .hud-mono{font-size:9px}}
+
+/* Compact three-ability controls fit beside touch movement. */
+.ability-row{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.ability-row{gap:4px;max-width:calc(100vw - 140px)}.ability-btn{min-width:65px;padding:6px}.ability-btn b{font-size:12px}.ability-btn span{font-size:9px}.joystick{width:92px;height:92px}.joystick-knob{left:24px;top:24px}}

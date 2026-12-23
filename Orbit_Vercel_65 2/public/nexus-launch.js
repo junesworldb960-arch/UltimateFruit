@@ -128,6 +128,7 @@ async function verifyOwner(){
  try{link.hidden=(await account.api('owner/access','GET',undefined,true)).owner!==true}catch{}
 }
 portalSettings();verifyOwner();
-window.addEventListener('pageshow',verifyOwner);
+window.addEventListener('pageshow',e=>{if(e.persisted)verifyOwner()});
+ document.querySelector('.nx-brand')?.addEventListener('click',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();window.scrollTo({top:0,behavior:'auto'})}});
 render();window.addEventListener('pageshow',updateDesk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDesk()});
 })();
