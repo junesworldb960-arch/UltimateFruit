@@ -389,7 +389,14 @@ function labels(){
  // Connection details belong in the profile dialog and tooltip, not in the header.
  const tag=identity.kind==='guest'?'Sign in':identity.name;
  const state=identity.kind==='guest'?'Open account sign-in':isGoogleProfile(identity)?(confirmed?'Google cloud connected':identity.kind==='cloud'?'Checking Google cloud session':'Google profile saved on this device; reconnect in account settings'):identity.kind==='cloud'?(confirmed?'Cloud connected':'Checking cloud session'):'Local profile';
- for(const b of buttons){if(b.textContent!==tag)b.textContent=tag;b.title=state;b.setAttribute('aria-label',identity.kind==='guest'?'Sign in':tag+' — account settings')}
+ for(const b of buttons){
+  if(isHome&&b.id==='accountButton'&&b.dataset.nxLabelReady)continue;
+  if(b.textContent!==tag)b.textContent=tag;
+  if(b.title!==state)b.title=state;
+  const label=identity.kind==='guest'?'Sign in':tag+' — account settings';
+  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
+  if(isHome&&b.id==='accountButton')b.dataset.nxLabelReady='true';
+ }
  updateDock();
 }
 function adoptSameProfile(next,persist=true){
@@ -467,7 +474,7 @@ async function fetchBest(){
 window.addEventListener('online',flush);
 window.addEventListener('storage',e=>{if(e.key===key||!e.key)refreshIdentityFromStorage();else if(e.key===xpKey())labels()});
 window.addEventListener('focus',refreshIdentityFromStorage);
-window.addEventListener('pageshow',refreshIdentityFromStorage);
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshIdentityFromStorage()});
 
 function el(tag,text='',parent){const n=document.createElement(tag);n.textContent=text;if(parent)parent.append(n);return n}
 function field(host,label,type='text',auto='off'){
@@ -501,8 +508,7 @@ const appDirectory=[
  ['voxel','Voxelcraft'],['four','Twenty Four Lab'],['summit','FourNums Summit'],['drift','Gravity Drift'],['chess','Chess Studio'],['calculator','Human Calculator Academy'],['keystory','KeyStory'],['wordwise','Wordwise'],['nile','Nile Atlas'],['arcade','Mega Arcade'],['studio','Orbit Studio'],['zen','Orbit Focus Lab'],['lab','Orbit Code Lab'],['christmas','Winter Wonderland'],['arcade2','Holiday Arcade 15-in-1'],['games2','Classic & Brain 15-in-1'],['lab2','Science & Space Lab'],['mega','Orbit Infinity'],['vault','Orbit Arcade Vault'],['arena2','Orbit Hyper-Arena'],['music','Orbit Synth & Rhythm Lab'],['trivia','Orbit Trivia & Word Forge'],['riftbound','Riftbound Omega'],['dead-signal','Dead Signal'],['hyper-suite','Orbit Hyper-Suite'],['expedition','Orbit Expedition Lab'],['frontier','Frontier Command']
 ]
 const activityKey=scope('orbit.profile.activity.v2'),activity=()=>read(activityKey,{})
-function getCachedGameHistory(launcherHistory=[]){
- const cached=activity();
+function getCachedGameHistory(launcherHistory=[],cached=activity()){
  return appDirectory.map(([id,name])=>{
   let t=Number(cached?.[id]?.last)||0;
   for(const row of Array.isArray(launcherHistory)?launcherHistory:[]){

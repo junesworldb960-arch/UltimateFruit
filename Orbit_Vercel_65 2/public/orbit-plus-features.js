@@ -799,7 +799,6 @@
       <div class="op-hb-group">
         <span class="op-hb-brand">⚡ ORBIT PLUS</span>
         <span class="op-hb-pill" id="opHbClock">--:--:--</span>
-        <span class="op-hb-pill" id="opHbFps">-- FPS</span>
         <span class="op-hb-pill" id="opHbPlayer">Guest</span>
         <span class="op-hb-pill" id="opHbLevel">Lv.1 · 0 XP</span>
         <span class="op-hb-pill" id="opHbXmas" style="color:#fef08a;border-color:rgba(250,204,21,.45)">🎄 --d</span>
@@ -815,8 +814,6 @@
         <a class="op-hb-btn" href="./apps/arcade2/" style="text-decoration:none;border-color:rgba(239,68,68,.55);color:#fecaca">🎪 15-in-1</a>
         <a class="op-hb-btn" href="./apps/games2/" style="text-decoration:none">🕹️ Classics</a>
         <a class="op-hb-btn" href="./apps/lab2/" style="text-decoration:none;color:#bae6fd">🚀 Science</a>
-        <button type="button" class="op-hb-btn" id="opHbSnow" aria-pressed="true">❄ Snow</button>
-        <button type="button" class="op-hb-btn" id="opHbStars" aria-pressed="false">✦ Starfield</button>
         <button type="button" class="op-hb-btn" id="opHbSynth" aria-pressed="false">♫ Synth</button>
       </div>
     `;
@@ -832,6 +829,7 @@
     };
     updateHbMeta();
     setInterval(() => {
+      if (!hb.classList.contains('expanded')) return;
       const cEl = hb.querySelector('#opHbClock');
       if (cEl) cEl.textContent = new Date().toLocaleTimeString([], { hour12: false });
       const xEl = hb.querySelector('#opHbXmas');
@@ -850,77 +848,7 @@
       updateHbMeta();
     }, 1000);
 
-    // Live FPS Counter
-    let frames = 0, lastFps = performance.now();
-    function fpsLoop(now) {
-      frames++;
-      if (now - lastFps >= 1000) {
-        const fEl = hb.querySelector('#opHbFps');
-        if (fEl) fEl.textContent = `${Math.round((frames * 1000) / (now - lastFps))} FPS`;
-        frames = 0; lastFps = now;
-      }
-      requestAnimationFrame(fpsLoop);
-    }
-    requestAnimationFrame(fpsLoop);
-
-    // --- Interactive Starfield Backdrop ---
-    const canvas = document.createElement('canvas');
-    canvas.className = 'op-starfield';
-    document.body.prepend(canvas);
-    const ctx = canvas.getContext('2d');
-    let sw = 0, sh = 0, mx = -999, my = -999, starsOn = false;
-    const stars = Array.from({ length: 70 }, () => ({
-      x: Math.random(), y: Math.random(),
-      vx: (Math.random() - 0.5) * 0.00045, vy: (Math.random() - 0.5) * 0.00045,
-      r: 0.8 + Math.random() * 1.9
-    }));
-    const resizeStars = () => { sw = canvas.width = window.innerWidth; sh = canvas.height = window.innerHeight; };
-    resizeStars();
-    window.addEventListener('resize', resizeStars);
-    window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
-    function drawStars() {
-      if (starsOn && ctx && !document.documentElement.classList.contains('op-reduced-motion')) {
-        ctx.clearRect(0, 0, sw, sh);
-        const accent = getComputedStyle(document.documentElement).getPropertyValue('--op-accent').trim() || '#76efc4';
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          s.x += s.vx; s.y += s.vy;
-          if (s.x < 0) s.x = 1; if (s.x > 1) s.x = 0;
-          if (s.y < 0) s.y = 1; if (s.y > 1) s.y = 0;
-          const px = s.x * sw, py = s.y * sh;
-          const dx = mx - px, dy = my - py, dist = Math.hypot(dx, dy);
-          if (dist < 150 && dist > 1) { s.x += (dx / dist) * 0.00035; s.y += (dy / dist) * 0.00035; }
-          ctx.fillStyle = accent;
-          ctx.beginPath(); ctx.arc(px, py, s.r, 0, Math.PI * 2); ctx.fill();
-          for (let j = i + 1; j < stars.length; j++) {
-            const o = stars[j], d = Math.hypot(px - o.x * sw, py - o.y * sh);
-            if (d < 105) {
-              ctx.strokeStyle = accent;
-              ctx.globalAlpha = (1 - d / 105) * 0.22;
-              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(o.x * sw, o.y * sh); ctx.stroke();
-              ctx.globalAlpha = 1;
-            }
-          }
-        }
-      }
-      requestAnimationFrame(drawStars);
-    }
-    requestAnimationFrame(drawStars);
-
-    // Subtle click sparks
-    document.addEventListener('click', e => {
-      if (document.documentElement.classList.contains('op-reduced-motion')) return;
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--op-accent').trim() || '#76efc4';
-      for (let i = 0; i < 6; i++) {
-        const sp = document.createElement('i');
-        sp.className = 'op-spark';
-        const ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
-        const mag = 18 + Math.random() * 24;
-        sp.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${accent};--dx:${Math.cos(ang)*mag}px;--dy:${Math.sin(ang)*mag}px`;
-        document.body.appendChild(sp);
-        setTimeout(() => sp.remove(), 560);
-      }
-    }, { passive: true });
+    // Homepage decoration is static: no FPS loop, starfield, or click sparks.
 
     // --- Procedural Ambient Synth ---
     let synthCtx = null, synthNodes = [], synthMode = 'off', synthGainNode = null;
@@ -969,11 +897,6 @@
 
     hb.querySelector('#opHbCmd').addEventListener('click', () => open('launch'));
     hb.querySelector('#opHbHyper').addEventListener('click', () => open('hyper'));
-    hb.querySelector('#opHbStars').addEventListener('click', e => {
-      starsOn = !starsOn;
-      document.documentElement.classList.toggle('op-no-stars', !starsOn);
-      e.currentTarget.setAttribute('aria-pressed', String(starsOn));
-    });
     hb.querySelector('#opHbSynth').addEventListener('click', () => {
       startSynth(synthMode === 'off' ? 'space' : 'off');
     });
@@ -1140,38 +1063,11 @@
       });
     });
 
-    // --- Holiday Falling Snow Overlay (auto-ON in December!) ---
-    let snowOn = false;
-    const snowCvs = document.createElement('canvas');
-    snowCvs.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8750';
-    document.body.prepend(snowCvs);
-    const sCtx = snowCvs.getContext('2d');
-    const snowFlakes = Array.from({ length: 48 }, () => ({ x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 2.8, vy: 0.0008 + Math.random() * 0.0018, vx: (Math.random() - 0.5) * 0.0005 }));
-    const resizeSnow = () => { snowCvs.width = window.innerWidth; snowCvs.height = window.innerHeight; };
-    resizeSnow(); window.addEventListener('resize', resizeSnow);
-    const snowBtn = hb.querySelector('#opHbSnow');
-    if (snowBtn) {
-      snowBtn.setAttribute('aria-pressed', String(snowOn));
-      snowBtn.addEventListener('click', () => { snowOn = !snowOn; snowBtn.setAttribute('aria-pressed', String(snowOn)); if (!snowOn && sCtx) sCtx.clearRect(0, 0, snowCvs.width, snowCvs.height); });
-    }
-    function drawSnow() {
-      if (snowOn && sCtx && !document.documentElement.classList.contains('op-reduced-motion')) {
-        sCtx.clearRect(0, 0, snowCvs.width, snowCvs.height);
-        sCtx.fillStyle = 'rgba(255,255,255,0.82)';
-        for (const f of snowFlakes) {
-          f.y += f.vy; f.x += f.vx;
-          if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
-          if (f.x < -0.02) f.x = 1.02; if (f.x > 1.02) f.x = -0.02;
-          sCtx.beginPath(); sCtx.arc(f.x * snowCvs.width, f.y * snowCvs.height, f.r, 0, Math.PI * 2); sCtx.fill();
-        }
-      }
-      requestAnimationFrame(drawSnow);
-    }
-    requestAnimationFrame(drawSnow);
+    // No full-screen falling-snow canvas on the homepage.
 
     window.OrbitPlusSuite = { open, toast, exportAllSaves, checkBadges };
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildUI);
+  if (document.readyState === 'loading' && !document.getElementById('command')) document.addEventListener('DOMContentLoaded', buildUI);
   else buildUI();
 })();

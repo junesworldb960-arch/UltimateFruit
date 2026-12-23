@@ -15,7 +15,7 @@ const collections=[
  ['played','Recently explored',a=>!!(data.counts[a.id]||activity()[a.id]?.visits)]
 ];
 let collection='all';
-function activity(){try{return account.getActivity()||{}}catch{return {}}}
+function activity(){return cachedActivity}
 window.NexusLaunch={matches:a=>(collections.find(x=>x[0]===collection)||collections[0])[2](a)};
 const collectionHost=byId('nx-collections');
 for(const [id,name] of collections){
@@ -28,14 +28,15 @@ function metrics(host,items,cls='nx-metric-grid'){const grid=make('div',null,cls
 function timeLabel(s){let min=Math.max(0,Math.floor((Number(s)||0)/60));return min>=60?Math.floor(min/60)+'h '+min%60+'m':min+'m'}
 function updateDesk(){
  const a=activity(),rows=Object.values(a).filter(x=>x&&typeof x==='object'),played=apps.filter(x=>!!(data.counts[x.id]||a[x.id]?.visits)).length;
- byId('nx-player-summary').textContent=account.identity.name+' · Activity tracked on this device';
- const host=byId('nx-player-metrics');host.replaceChildren();
- const xp=account.getXP?.()||{level:1};
+ const panel=document.querySelector('.nx-player-panel');
+ setText(panel.querySelector('#nx-player-summary'),account.identity.name+' · Activity tracked on this device');
+ const host=panel.querySelector('#nx-player-metrics'),xp=account.getXP?.()||{level:1};
  const v=[played+'/'+apps.length,'Worlds explored',timeLabel(rows.reduce((n,x)=>n+(Number(x.seconds)||0),0)),'Page time',xp.level,'Level'];
- for(let i=0;i<v.length;i+=2){const cell=make('div');cell.append(make('strong',v[i]),make('span',v[i+1]));host.append(cell)}
-
- for(const game of apps){const card=staticCards.get(game.id),visits=Math.max(Number(data.counts[game.id])||0,Number(a[game.id]?.visits)||0);if(visits)card.querySelector('.count').textContent=visits+(visits===1?' visit':' visits')+' · '+timeLabel(a[game.id]?.seconds)+' page time';}
- if(collection!=='all')byId('clearFilters').hidden=false;updateCircuit(a);
+ const cells=[];
+ for(let i=0;i<v.length;i+=2){const cell=make('div');cell.append(make('strong',v[i]),make('span',v[i+1]));cells.push(cell)}
+ replaceIfChanged(host,cells);
+ if(collection!=='all'&&byId('clearFilters').hidden)byId('clearFilters').hidden=false;
+ updateCircuit();
 }
 document.addEventListener('nexus-render',updateDesk);
 function openDialog(title){
@@ -79,12 +80,19 @@ function dailyCircuit(){
  let hash=2166136261;for(const ch of today())hash=Math.imul(hash^ch.charCodeAt(0),16777619);
  return groups.map((g,i)=>g[((hash>>>0)+Math.imul(i+1,1009))%g.length]);
 }
-function updateCircuit(a){
+let circuitKey='';
+function updateCircuit(){
  const host=byId('nx-circuit-games'),next=byId('nx-circuit-next'),chosen=dailyCircuit();
  const todayIds=new Set(playedToday()),done=g=>todayIds.has(g.id);
- let complete=chosen.filter(done).length;byId('nx-circuit-progress').textContent=complete+' / 3';
- host.replaceChildren(...chosen.map(g=>{const item=btn((done(g)?'✓ ':'')+g.name,()=>profile(g),done(g)?'nx-circuit-done':'');item.setAttribute('aria-label',(done(g)?'Explored: ':'Explore: ')+g.name);return item}));
- next.disabled=complete===3;next.textContent=complete===3?'Circuit complete!':'Explore next →';next.onclick=()=>{const todayIds=new Set(playedToday());const g=dailyCircuit().find(x=>!todayIds.has(x.id));if(g){openApp(g.id);}else{updateCircuit(activity());}};
+ const complete=chosen.filter(done).length,key=chosen.map(g=>g.id+':'+done(g)).join('|');
+ setText(byId('nx-circuit-progress'),complete+' / 3');
+ if(key!==circuitKey){
+  host.replaceChildren(...chosen.map(g=>{const item=btn((done(g)?'✓ ':'')+g.name,()=>profile(g),done(g)?'nx-circuit-done':'');item.setAttribute('aria-label',(done(g)?'Explored: ':'Explore: ')+g.name);return item}));
+  circuitKey=key;
+ }
+ if(next.disabled!==(complete===3))next.disabled=complete===3;
+ setText(next,complete===3?'Circuit complete!':'Explore next →');
+ next.onclick=()=>{const g=dailyCircuit().find(x=>!new Set(playedToday()).has(x.id));if(g)openApp(g.id);else updateCircuit()};
 }
 function pickDaily(){const day=today();let seed=2166136261;for(const ch of day)seed=Math.imul(seed^ch.charCodeAt(0),16777619);return apps[(seed>>>0)%apps.length]}
 byId('nx-daily').onclick=()=>profile(pickDaily(),'Daily pick · '+pickDaily().name);
@@ -110,29 +118,22 @@ byId('nx-cloud').onclick=async()=>{
  const deleteBtn=btn('Delete cloud copy',run(async()=>{if(!remote?.snapshot||!confirm('Delete your cloud library backup? Device data will be kept.'))return;await account.api('library','DELETE',{revision:remote.revision},true);await refresh();status.textContent='Cloud library copy deleted.'}));actions.append(saveBtn,loadBtn,deleteBtn);host.append(actions);saveBtn.disabled=loadBtn.disabled=deleteBtn.disabled=true;
  try{await refresh();saveBtn.disabled=false;loadBtn.disabled=deleteBtn.disabled=!remote.snapshot}catch(e){status.textContent=e.message}
 };
-// Public settings never gate gameplay or loading the local catalog.
-async function portalSettings(){
+// Public settings are applied from cache once, then refreshed for the NEXT visit.
+const portalKey='nexus.portal.cached.v1';
+function applyCachedPortal(){
  try{
-  const settings=await account.api('portal');
-  if(!settings.available)return;
+  const settings=JSON.parse(window.OrbitStorage.getItem(portalKey)||'null');
+  if(!settings?.available)return;
   const game=apps.find(x=>x.id===settings.featured),featured=byId('startDrift');
-  if(game){featured.textContent=game.name+' →';featured.onclick=()=>openApp(game.id)}
+  if(game){setText(featured,game.name+' →');featured.onclick=()=>openApp(game.id)}
   const message=String(settings.announcement||'');
-  byId('nx-announcement-text').textContent=message;byId('nx-announcement').hidden=!message;
+  setText(byId('nx-announcement-text'),message);byId('nx-announcement').hidden=!message;
  }catch{}
 }
-async function verifyOwner(){
- const link=byId('nx-owner-link'),who=account.identity;
- // Showing a link confers no privileges. Every private request still requires
- // the matching authenticated, server-verified Google owner.
- const likelyOwner=String(who.email||'').trim().toLowerCase()==='junesworldb960@gmail.com'&&['cloud','google'].includes(who.kind);
- link.hidden=!likelyOwner;
- if(who.kind!=='cloud')return;
- try{link.hidden=(await account.api('owner/access','GET',undefined,true)).owner!==true}catch(e){if(e.code==='HTTP_403')link.hidden=true}
-}
-portalSettings();verifyOwner();
-window.addEventListener('pageshow',e=>{if(e.persisted)verifyOwner()});
+applyCachedPortal();
+account.api('portal').then(settings=>{if(settings?.available)window.OrbitStorage.setItem(portalKey,JSON.stringify({available:true,featured:settings.featured,announcement:settings.announcement}))}).catch(()=>{});
+// The initial cached owner link is not a permission check; all owner API routes enforce access server-side.
  document.querySelector('.nx-brand')?.addEventListener('click',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();window.scrollTo({top:0,behavior:'auto'})}});
-render();window.addEventListener('pageshow',updateDesk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDesk()});
+render();
 })();
 
