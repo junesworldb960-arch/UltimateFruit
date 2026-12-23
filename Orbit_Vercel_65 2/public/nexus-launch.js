@@ -33,9 +33,7 @@ function updateDesk(){
  const xp=account.getXP?.()||{level:1};
  const v=[played+'/'+apps.length,'Worlds explored',timeLabel(rows.reduce((n,x)=>n+(Number(x.seconds)||0),0)),'Page time',xp.level,'Level'];
  for(let i=0;i<v.length;i+=2){const cell=make('div');cell.append(make('strong',v[i]),make('span',v[i+1]));host.append(cell)}
- const last=apps.map(game=>({game,t:Math.max(Number(a[game.id]?.last)||0,...data.history.filter(h=>h.id===game.id).map(h=>Number(h.t)||0))})).filter(x=>x.t>0).sort((x,y)=>y.t-x.t)[0]?.game;
- const link=byId('continue');link.hidden=false;link.style.removeProperty('display');link.setAttribute('aria-disabled',String(!last));link.tabIndex=last?0:-1;link.title=last?last.name:'';
- if(last){link.href=last.url;link.textContent=last.name;link.onclick=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();openApp(last.id)}}}else{link.removeAttribute('href');link.textContent='';link.onclick=null}
+
  for(const game of apps){const card=staticCards.get(game.id),visits=Math.max(Number(data.counts[game.id])||0,Number(a[game.id]?.visits)||0);if(visits)card.querySelector('.count').textContent=visits+(visits===1?' visit':' visits')+' · '+timeLabel(a[game.id]?.seconds)+' page time';}
  if(collection!=='all')byId('clearFilters').hidden=false;updateCircuit(a);
 }
@@ -83,10 +81,10 @@ function dailyCircuit(){
 }
 function updateCircuit(a){
  const host=byId('nx-circuit-games'),next=byId('nx-circuit-next'),chosen=dailyCircuit();
- const done=g=>Boolean((data.days[today()]||[]).includes(g.id)||(a[g.id]?.last&&new Date(a[g.id].last).toDateString()===new Date().toDateString()));
+ const todayIds=new Set(playedToday()),done=g=>todayIds.has(g.id);
  let complete=chosen.filter(done).length;byId('nx-circuit-progress').textContent=complete+' / 3';
  host.replaceChildren(...chosen.map(g=>{const item=btn((done(g)?'✓ ':'')+g.name,()=>profile(g),done(g)?'nx-circuit-done':'');item.setAttribute('aria-label',(done(g)?'Explored: ':'Explore: ')+g.name);return item}));
- next.disabled=complete===3;next.textContent=complete===3?'Circuit complete!':'Explore next →';next.onclick=()=>{const fresh=activity();const g=dailyCircuit().find(x=>!((data.days[today()]||[]).includes(x.id)||(fresh[x.id]?.last&&new Date(fresh[x.id].last).toDateString()===new Date().toDateString())));if(g){location.assign(gameUrl(g));}else{updateCircuit(fresh);}};
+ next.disabled=complete===3;next.textContent=complete===3?'Circuit complete!':'Explore next →';next.onclick=()=>{const todayIds=new Set(playedToday());const g=dailyCircuit().find(x=>!todayIds.has(x.id));if(g){openApp(g.id);}else{updateCircuit(activity());}};
 }
 function pickDaily(){const day=today();let seed=2166136261;for(const ch of day)seed=Math.imul(seed^ch.charCodeAt(0),16777619);return apps[(seed>>>0)%apps.length]}
 byId('nx-daily').onclick=()=>profile(pickDaily(),'Daily pick · '+pickDaily().name);

@@ -501,6 +501,16 @@ const appDirectory=[
  ['voxel','Voxelcraft'],['four','Twenty Four Lab'],['summit','FourNums Summit'],['drift','Gravity Drift'],['chess','Chess Studio'],['calculator','Human Calculator Academy'],['keystory','KeyStory'],['wordwise','Wordwise'],['nile','Nile Atlas'],['arcade','Mega Arcade'],['studio','Orbit Studio'],['zen','Orbit Focus Lab'],['lab','Orbit Code Lab'],['christmas','Winter Wonderland'],['arcade2','Holiday Arcade 15-in-1'],['games2','Classic & Brain 15-in-1'],['lab2','Science & Space Lab'],['mega','Orbit Infinity'],['vault','Orbit Arcade Vault'],['arena2','Orbit Hyper-Arena'],['music','Orbit Synth & Rhythm Lab'],['trivia','Orbit Trivia & Word Forge'],['riftbound','Riftbound Omega'],['dead-signal','Dead Signal'],['hyper-suite','Orbit Hyper-Suite'],['expedition','Orbit Expedition Lab'],['frontier','Frontier Command']
 ]
 const activityKey=scope('orbit.profile.activity.v2'),activity=()=>read(activityKey,{})
+function getCachedGameHistory(launcherHistory=[]){
+ const cached=activity();
+ return appDirectory.map(([id,name])=>{
+  let t=Number(cached?.[id]?.last)||0;
+  for(const row of Array.isArray(launcherHistory)?launcherHistory:[]){
+   if(row?.id===id&&Number.isFinite(row.t))t=Math.max(t,row.t);
+  }
+  return {id,name,t,url:'./apps/'+id+'/index.html'};
+ }).filter(row=>Number.isFinite(row.t)&&row.t>0).sort((a,b)=>b.t-a.t);
+}
 const appId=standalone?'four':(location.pathname.match(/\/apps\/([^/]+)/)?.[1]||(location.pathname.endsWith('arena.html')?'arcade':null))
 let activeSince=0,activePage=false
 function activityWrite(id,secs,visit){
@@ -950,6 +960,7 @@ window.NexusAccount={
  get identity(){return identity},
  get rootPrefix(){return rootPrefix},
  getActivity(){flushActivity();return activity()},
+ getCachedGameHistory,
  mergeActivity(incoming){const current=activity();for(const [id] of appDirectory){const row=incoming?.[id];if(!row||typeof row!=='object')continue;const old=current[id]||{};const n=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,Number.MAX_SAFE_INTEGER):0;current[id]={visits:Math.max(n(old.visits),n(row.visits)),seconds:Math.max(n(old.seconds),n(row.seconds)),last:Math.max(n(old.last),n(row.last))}}localStorage.setItem(activityKey,JSON.stringify(current));},
  show,api,status,scope,best,fetchBest,getXP,awardXP,exportProfileData,importProfileData,
  attach(id){const b=document.getElementById(id);if(b){buttons.add(b);b.onclick=show;labels()}}
