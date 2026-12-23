@@ -732,7 +732,14 @@ function showHelp() {
 function showSolutionList(title,solutions,extra,target=state.target) {
   const result=node("div",undefined,"results");
   if (!solutions.length) result.append(node("p","These tiles can’t make "+target+"."));
-  for (const solution of solutions) result.append(node("span",Engine.format(solution)+" = "+target,"result-row expression"));
+  const copyAll=node("button","Copy all methods");const exportAll=node("button","Export worked methods");const feedback=node("p");feedback.setAttribute("role","status");
+  function steps(n,lines=[]){if(n.op){steps(n.a,lines);steps(n.b,lines);lines.push(Engine.valueText(n.a.value)+" "+Engine.signs[n.op]+" "+Engine.valueText(n.b.value)+" = "+Engine.valueText(n.value))}return lines}
+  const text=solutions.map((s,i)=>(i+1)+". "+Engine.format(s)+" = "+target+"\n"+steps(s).join("\n")).join("\n\n");
+  for (const solution of solutions){const detail=node("details");detail.append(node("summary",Engine.format(solution)+" = "+target,"result-row expression"));const list=node("ol");for(const step of steps(solution))list.append(node("li",step));detail.append(list);result.append(detail)}
+  copyAll.disabled=exportAll.disabled=!solutions.length;
+  copyAll.onclick=async()=>{try{await navigator.clipboard.writeText(text);feedback.textContent="All worked methods copied."}catch{const area=node("textarea");area.value=text;area.readOnly=true;area.setAttribute("aria-label","Worked methods");result.append(area);area.select();feedback.textContent="Copy the selected worked methods."}};
+  exportAll.onclick=()=>{const url=URL.createObjectURL(new Blob([text],{type:"text/plain"})),a=node("a");a.href=url;a.download="fournums-worked-methods.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  result.prepend(copyAll,exportAll,feedback);
   dialog(title,node("p",solutions.length+" distinct "+(solutions.length === 1 ? "method" : "methods")+" under this game’s counting rules."),result,...(extra ? [extra] : []));
 }
 function showSolutions() {
