@@ -146,3 +146,17 @@ let replay=await qo('answer',{id:qd.challenge.id,answer:actual});assert.equal((a
 let count=await qo('status');assert.equal((await count.json()).completed,1);
 let ownerStats=await call('owner/dashboard',{cookie:owner.cookie,id:owner.d.id});assert.equal((await ownerStats.json()).stats.verifiedQuests,1);
 console.log('PASS: server quest verification, season reset, wrong answer rejection, replay prevention, cross-account isolation, private owner statistics.');
+for(const route of ['owner/settings','owner/stats']){
+ assert.equal((await call(route)).status,401);
+ assert.equal((await call(route,{cookie:b.cookie,id:b.d.id})).status,403);
+ assert.equal((await call(route,{cookie:unverified.cookie,id:unverified.d.id})).status,403);
+ assert.equal((await call(route,{cookie:b.cookie,id:owner.d.id})).status,401);
+ assert.equal((await call(route,{cookie:owner.cookie,id:owner.d.id,method:'POST',body:{}})).status,405);
+}
+const fast=await (await call('owner/settings',{cookie:owner.cookie,id:owner.d.id})).json();
+assert.equal(fast.portal.revision,2);assert.equal(fast.stats,undefined);
+const metrics=await (await call('owner/stats',{cookie:owner.cookie,id:owner.d.id})).json();
+assert.equal(metrics.portal,undefined);assert.equal(metrics.stats.verifiedQuests,1);
+assert.equal(metrics.stats.questPlayers,1);assert.ok(metrics.stats.newAccounts7d>0);assert.ok(metrics.stats.scoredEvents>0);
+assert.equal(metrics.stats.accounts,metrics.stats.newAccounts30d);
+console.log('PASS: independent settings and analytics, 10 aggregate metrics, no privilege bypass.');

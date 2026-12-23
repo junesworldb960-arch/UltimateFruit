@@ -74,10 +74,10 @@ async function googleAccount(db,c){
  return {id,username:name,provider:'google',email,picture}
 }
 async function limit(db,req,action,cap){const ip=await hash(req.headers.get('x-vercel-forwarded-for')||'unknown'),bucket=Math.floor(Date.now()/600000),k=action+':'+ip;const row=await db.prepare('INSERT INTO limits (key,bucket,n) VALUES (?,?,1) ON CONFLICT(key,bucket) DO UPDATE SET n=limits.n+1 RETURNING n').bind(k,bucket).first();return row.n<=cap}
-const initialized=new WeakSet();
+const initialized=new WeakMap();
 async function setup(db){
- if(initialized.has(db))return;
- await db.batch((`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, password_hash TEXT NOT NULL, created BIGINT NOT NULL);
+ if(initialized.has(db))return initialized.get(db);
+ const pending=db.batch((`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, password_hash TEXT NOT NULL, created BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS google_accounts (user_id TEXT PRIMARY KEY REFERENCES users(id), name TEXT NOT NULL, email TEXT NOT NULL, picture TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
@@ -86,7 +86,8 @@ CREATE TABLE IF NOT EXISTS nexus_scores (user_id TEXT NOT NULL REFERENCES users(
 CREATE TABLE IF NOT EXISTS google_used_nonces (nonce_hash TEXT PRIMARY KEY, expires BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS google_used_nonces_expires ON google_used_nonces(expires);
 `).split(';').map(q=>q.trim()).filter(Boolean).map(q=>db.prepare(q)));
- initialized.add(db);
+ initialized.set(db,pending);
+ try{await pending}catch(e){initialized.delete(db);throw e}
 }
 const databaseReady=db=>!!db&&typeof db.prepare==='function'&&typeof db.batch==='function';
 // Only launcher metadata is accepted here; notebook, game saves and credentials are excluded.
@@ -194,13 +195,31 @@ async function quests(req,db,u,route,m,origin){
  }
  return response({error:'Not found'},404);
 }
-async function ownerDashboard(req,db,u,m,origin){
+// Owner analytics use a single SQL round trip and are independent of the editor.
+async function ownerStats(db){
+ await questSetup(db);
+ const now=Date.now(),row=await db.prepare(`SELECT
+  (SELECT COUNT(*) FROM users) AS accounts,
+  (SELECT COUNT(*) FROM nexus_scores) AS score_records,
+  (SELECT COUNT(*) FROM google_accounts) AS google_accounts,
+  (SELECT COUNT(DISTINCT user_id) FROM sessions WHERE expires>?) AS active_sessions,
+  (SELECT COALESCE(SUM(completed),0) FROM nexus_quest_v2) AS verified_quests,
+  (SELECT COUNT(*) FROM users WHERE created>=?) AS new_accounts_7d,
+  (SELECT COUNT(*) FROM users WHERE created>=?) AS new_accounts_30d,
+  (SELECT COUNT(DISTINCT user_id) FROM nexus_scores) AS scoring_accounts,
+  (SELECT COUNT(*) FROM nexus_quest_v2 WHERE completed>0) AS quest_players,
+  (SELECT COUNT(DISTINCT game) FROM nexus_scores) AS scored_events`).bind(now,now-604800000,now-2592000000).first();
+ return {accounts:Number(row.accounts),scoreRecords:Number(row.score_records),googleAccounts:Number(row.google_accounts),activeSessions:Number(row.active_sessions),verifiedQuests:Number(row.verified_quests),newAccounts7d:Number(row.new_accounts_7d),newAccounts30d:Number(row.new_accounts_30d),scoringAccounts:Number(row.scoring_accounts),questPlayers:Number(row.quest_players),scoredEvents:Number(row.scored_events),asOf:now};
+}
+async function ownerDashboard(req,db,u,m,origin,route='owner/dashboard'){
  if(!isOwner(u))return response({error:'Owner access requires the verified owner Google account.'},403);
  if(m==='GET'){
-  await questSetup(db);
-  const [portal,users,scores,google,sessions,quest]=await Promise.all([readPortal(db),db.prepare('SELECT COUNT(*) AS n FROM users').first(),db.prepare('SELECT COUNT(*) AS n FROM nexus_scores').first(),db.prepare('SELECT COUNT(*) AS n FROM google_accounts').first(),db.prepare('SELECT COUNT(DISTINCT user_id) AS n FROM sessions WHERE expires>?').bind(Date.now()).first(),db.prepare('SELECT COALESCE(SUM(completed),0) AS n FROM nexus_quest_v2').first()]);
-  return response({portal,stats:{accounts:Number(users.n),scoreRecords:Number(scores.n),googleAccounts:Number(google.n),activeSessions:Number(sessions.n),verifiedQuests:Number(quest.n)}});
+  if(route==='owner/settings')return response({portal:await readPortal(db)});
+  if(route==='owner/stats')return response({stats:await ownerStats(db)});
+  const [portal,stats]=await Promise.all([readPortal(db),ownerStats(db)]);
+  return response({portal,stats});
  }
+ if(route!=='owner/dashboard')return response({error:'Method not allowed'},405);
  if(m!=='POST')return response({error:'Method not allowed'},405);
  if(req.headers.get('Origin')!==origin)return response({error:'Same-origin requests only'},403);
  const b=await body(req,4096);
@@ -269,7 +288,7 @@ async function accounts(req,env){
  if(route==='logout'&&m==='POST'){const t=await token(req);if(t)await db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(t).run();return response({ok:true},200,{'Set-Cookie':cookie('',0,p.protocol==='https:')})}
  const u=await auth(req,db);if(!u||req.headers.get('X-Nexus-Account')!==u.id)return response({error:'Sign in to the matching account first.'},401);
  if(route==='owner/access'&&m==='GET')return response({owner:isOwner(u)});
- if(route==='owner/dashboard')return await ownerDashboard(req,db,u,m,p.origin);
+ if(['owner/dashboard','owner/settings','owner/stats'].includes(route))return await ownerDashboard(req,db,u,m,p.origin,route);
  if(route.startsWith('quest/'))return await quests(req,db,u,route,m,p.origin);
  if(route==='library')return await library(req,db,u,m);
  if(route==='password'&&m==='POST'){

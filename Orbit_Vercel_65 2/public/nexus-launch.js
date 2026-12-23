@@ -123,9 +123,13 @@ async function portalSettings(){
  }catch{}
 }
 async function verifyOwner(){
- const link=byId('nx-owner-link');link.hidden=true;
- if(account.identity.kind!=='cloud')return;
- try{link.hidden=(await account.api('owner/access','GET',undefined,true)).owner!==true}catch{}
+ const link=byId('nx-owner-link'),who=account.identity;
+ // Showing a link confers no privileges. Every private request still requires
+ // the matching authenticated, server-verified Google owner.
+ const likelyOwner=String(who.email||'').trim().toLowerCase()==='junesworldb960@gmail.com'&&['cloud','google'].includes(who.kind);
+ link.hidden=!likelyOwner;
+ if(who.kind!=='cloud')return;
+ try{link.hidden=(await account.api('owner/access','GET',undefined,true)).owner!==true}catch(e){if(e.code==='HTTP_403')link.hidden=true}
 }
 portalSettings();verifyOwner();
 window.addEventListener('pageshow',e=>{if(e.persisted)verifyOwner()});

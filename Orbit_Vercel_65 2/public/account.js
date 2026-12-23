@@ -932,7 +932,7 @@ window.NexusAccount={
  get rootPrefix(){return rootPrefix},
  getActivity(){flushActivity();return activity()},
  mergeActivity(incoming){const current=activity();for(const [id] of appDirectory){const row=incoming?.[id];if(!row||typeof row!=='object')continue;const old=current[id]||{};const n=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,Number.MAX_SAFE_INTEGER):0;current[id]={visits:Math.max(n(old.visits),n(row.visits)),seconds:Math.max(n(old.seconds),n(row.seconds)),last:Math.max(n(old.last),n(row.last))}}localStorage.setItem(activityKey,JSON.stringify(current));},
- show,api,scope,best,fetchBest,getXP,awardXP,exportProfileData,importProfileData,
+ show,api,status,scope,best,fetchBest,getXP,awardXP,exportProfileData,importProfileData,
  attach(id){const b=document.getElementById(id);if(b){buttons.add(b);b.onclick=show;labels()}}
 };
 status().then(async s=>{
