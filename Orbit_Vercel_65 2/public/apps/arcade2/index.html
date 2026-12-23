@@ -64,15 +64,13 @@
 
   <div class="grid">
     <!-- 1. Gift Memory Match -->
-    <section class="card">
-      <h3>1. Gift Memory Match <span id="mmMoves">0 moves</span></h3>
+    <section class="card" id="mini-1" style="scroll-margin-top:100px"><h3>1. Gift Memory Match <span id="mmMoves">0 moves</span></h3>
       <div class="mem-grid" id="mmGrid"></div>
       <div class="row"><button class="btn green" id="mmReset">New Shuffle</button><span class="muted" id="mmStatus">Match all 8 pairs!</span></div>
     </section>
 
     <!-- 2. Reindeer Dash Clicker -->
-    <section class="card">
-      <h3>2. Reindeer Dash Clicker <span id="rdTime">10.0s</span></h3>
+    <section class="card" id="mini-2" style="scroll-margin-top:100px"><h3>2. Reindeer Dash Clicker <span id="rdTime">10.0s</span></h3>
       <div class="row" style="gap:4px;margin-bottom:6px" id="rdModes">
         <button class="btn" data-sec="1" style="padding:4px 8px;font-size:11px">1s</button>
         <button class="btn" data-sec="5" style="padding:4px 8px;font-size:11px">5s</button>
@@ -87,58 +85,50 @@
     </section>
 
     <!-- 3. Whack-an-Elf -->
-    <section class="card">
-      <h3>3. Whack-an-Elf <span id="wkTime">20s</span></h3>
+    <section class="card" id="mini-3" style="scroll-margin-top:100px"><h3>3. Whack-an-Elf <span id="wkTime">20s</span></h3>
       <div class="whack-grid" id="wkGrid"></div>
       <div class="row"><button class="btn primary" id="wkStart">Start 20s</button><span class="out" id="wkScore">Score: 0</span></div>
     </section>
 
     <!-- 4. Snowflake Target Burst -->
-    <section class="card">
-      <h3>4. Snowflake Target Burst <span id="sfScore">Hits: 0</span></h3>
+    <section class="card" id="mini-4" style="scroll-margin-top:100px"><h3>4. Snowflake Target Burst <span id="sfScore">Hits: 0</span></h3>
       <div id="sfArena" style="position:relative;height:140px;border-radius:10px;background:#0c1526;border:1px solid var(--border);overflow:hidden"></div>
       <div class="row"><button class="btn primary" id="sfStart">Spawn Snowflake</button><span class="muted">Tap fast before it jumps!</span></div>
     </section>
 
     <!-- 5. Santa Number Guess -->
-    <section class="card">
-      <h3>5. Santa Secret Number (1–100) <span id="ngTries">0 tries</span></h3>
+    <section class="card" id="mini-5" style="scroll-margin-top:100px"><h3>5. Santa Secret Number (1–100) <span id="ngTries">0 tries</span></h3>
       <div class="row"><input type="number" id="ngIn" min="1" max="100" placeholder="Guess 1–100"><button class="btn green" id="ngBtn">Guess</button><button class="btn" id="ngNew">Reset</button></div>
       <div class="out" id="ngOut">I picked a number between 1 and 100!</div>
     </section>
 
     <!-- 6. Holiday Trivia Quiz -->
-    <section class="card">
-      <h3>6. Holiday Trivia Quiz <span id="qzProg">1 / 5</span></h3>
+    <section class="card" id="mini-6" style="scroll-margin-top:100px"><h3>6. Holiday Trivia Quiz <span id="qzProg">1 / 5</span></h3>
       <div id="qzQ" style="font-weight:650;color:#fef08a"></div>
       <div id="qzOpts" style="display:grid;gap:6px"></div>
       <div class="row"><button class="btn" id="qzRestart">Restart Quiz</button><span class="out" id="qzOut"></span></div>
     </section>
 
     <!-- 7. Constellation Drawer -->
-    <section class="card">
-      <h3>7. Wish Star Constellation <span>Draw</span></h3>
+    <section class="card" id="mini-7" style="scroll-margin-top:100px"><h3>7. Wish Star Constellation <span>Draw</span></h3>
       <canvas id="stCanvas" width="300" height="145" style="width:100%;border-radius:10px;background:#060b16;border:1px solid var(--border);cursor:crosshair"></canvas>
       <div class="row"><button class="btn" id="stClear">Clear Sky</button><span class="muted">Click anywhere to add stars &amp; lines!</span></div>
     </section>
 
     <!-- 8. Reindeer Name Generator -->
-    <section class="card">
-      <h3>8. Reindeer Name Generator <span>Fun</span></h3>
+    <section class="card" id="mini-8" style="scroll-margin-top:100px"><h3>8. Reindeer Name Generator <span>Fun</span></h3>
       <div class="row"><input id="rnIn" type="text" placeholder="Your first name…"><button class="btn red" id="rnBtn">Generate</button></div>
       <div class="out" id="rnOut">Enter a name or just click Generate!</div>
     </section>
 
     <!-- 9. Cookie Recipe Scaler -->
-    <section class="card">
-      <h3>9. Santa Cookie Scaler <span id="ckCount">12 cookies</span></h3>
+    <section class="card" id="mini-9" style="scroll-margin-top:100px"><h3>9. Santa Cookie Scaler <span id="ckCount">12 cookies</span></h3>
       <input type="range" id="ckRange" min="6" max="72" step="6" value="12" style="width:100%;accent-color:var(--gold)">
       <div id="ckOut" class="muted" style="line-height:1.65"></div>
     </section>
 
     <!-- 10. Festive Soundboard -->
-    <section class="card">
-      <h3>10. Festive Soundboard <span>Web Audio</span></h3>
+    <section class="card" id="mini-10" style="scroll-margin-top:100px"><h3>10. Festive Soundboard <span>Web Audio</span></h3>
       <div class="row">
         <button class="btn primary" data-sfx="bell">🔔 Sleigh Bell</button>
         <button class="btn green" data-sfx="sparkle">✨ Sparkle</button>
@@ -151,33 +141,29 @@
     </section>
 
     <!-- 11. Holiday Joke Generator -->
-    <section class="card">
-      <h3>11. Random Holiday Jokes <span>Laugh</span></h3>
+    <section class="card" id="mini-11" style="scroll-margin-top:100px"><h3>11. Random Holiday Jokes <span>Laugh</span></h3>
       <div id="jkOut" style="min-height:48px;color:#dbe7f5">Click below for a clean winter joke!</div>
       <button class="btn green" id="jkBtn">Tell Me a Joke</button>
     </section>
 
     <!-- 12. Cozy Quotes -->
-    <section class="card">
-      <h3>12. Cozy Fireplace Quotes <span>Cheer</span></h3>
+    <section class="card" id="mini-12" style="scroll-margin-top:100px"><h3>12. Cozy Fireplace Quotes <span>Cheer</span></h3>
       <div id="qtOut" style="min-height:48px;font-style:italic;color:#fde68a"></div>
       <button class="btn" id="qtBtn">Next Quote</button>
     </section>
 
     <!-- 13. New Year Countdown -->
-    <section class="card">
-      <h3>13. New Year's Eve Countdown <span>Live</span></h3>
+    <section class="card" id="mini-13" style="scroll-margin-top:100px"><h3>13. New Year's Eve Countdown <span>Live</span></h3>
       <div id="nyOut" class="out" style="font-size:1.25rem;text-align:center;padding:12px 0">—</div>
       <span class="muted" style="text-align:center">Counting down to January 1st!</span>
     </section>
 
     <!-- 14. Holiday Color Palette Picker -->
-    <section class="card">
-      <h3>14. Festive Mood Palettes <span>Click</span></h3>
+    <section class="card" id="mini-14" style="scroll-margin-top:100px"><h3>14. Festive Mood Palettes <span>Click</span></h3>
       <div class="row" id="palBtns"></div>
       <div class="out" id="palOut">Pick a festive color to copy its hex!</div>
     </section>
-<section class="card"><h3>15. Snowflake Pattern Match <span>New game</span></h3><p class="muted">Remember the sequence of snowflake colors, then repeat it. Each completed round adds a new color.</p><button type="button" class="btn primary" id="flakeStart">Start</button><div id="flakePad" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0"></div><div class="out" role="status" aria-live="polite" id="flakeStatus">Press Start to play</div><p class="muted" id="flakeRecord"></p></section>
+<section class="card" id="mini-15" style="scroll-margin-top:100px"><h3>15. Snowflake Pattern Match <span>New game</span></h3><p class="muted">Remember the sequence of snowflake colors, then repeat it. Each completed round adds a new color.</p><button type="button" class="btn primary" id="flakeStart">Start</button><div id="flakePad" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0"></div><div class="out" role="status" aria-live="polite" id="flakeStatus">Press Start to play</div><p class="muted" id="flakeRecord"></p></section>
   </div>
 </main>
 <script>

@@ -21,5 +21,5 @@ function render(){
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render();b.focus()}});
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;try{if(b.dataset.claim){const n=P.claim(b.dataset.claim);announce('Reward claimed: +'+n+' credits')}else if(b.dataset.skin){const k=P.equip(b.dataset.skin);announce(k.name+' equipped')}render()}catch(e){announce(e.message)}});
 $('claimAll').onclick=()=>{try{const n=P.claimAll();announce('Claimed '+n+' credits');render()}catch(e){announce(e.message)}};
-NexusAccount.attach('accountButton');window.addEventListener('storage',e=>{if(e.key?.startsWith('orbit.missions.v1'))render()});window.addEventListener('pageshow',render);setInterval(()=>{const s=P.snapshot();if(period!==s.days+':'+s.week)render()},15000);render();
+NexusAccount.attach('accountButton');window.addEventListener('storage',e=>{if(e.key?.startsWith('orbit.missions.v1'))render()});window.addEventListener('pageshow',e=>{if(e.persisted)render()});render();
 })();

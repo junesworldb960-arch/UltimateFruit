@@ -29,7 +29,8 @@ $('lineup-new').onclick=()=>addList('Lineup '+(data.lists.length+1));$('lineup-d
 $('lineup-add').onclick=()=>{const l=current(),id=$('lineup-app').value;if(l.ids.length<30&&catalog.has(id)){l.ids.push(id);save();render()}};
 $('lineup-next').onclick=()=>{const l=current(),id=l.ids[l.cursor];if(!id)return;l.cursor++;save();launch(id)};
 $('lineup-reset').onclick=()=>{current().cursor=0;save();render();msg('Lineup restarted.')};
-$('lineup-copy').onclick=async()=>{const c=code(current().ids);try{await navigator.clipboard.writeText(c);msg('Lineup code copied.')}catch{$('lineup-code').value=c;$('lineup-code').select();msg('Select and copy the code.')}};
+$('lineup-copy').onclick=async()=>{const c=code(current().ids),url=new URL('./index.html',location.href);url.searchParams.set('lineup',c);try{await navigator.clipboard.writeText(url.href);msg('Shareable lineup URL copied.');}catch{$('lineup-code').value=c;$('lineup-code').select();msg('Select and copy the code.')}};
 $('lineup-import').onclick=()=>{try{const ids=parse($('lineup-code').value);addList('Shared lineup',ids);msg('Shared lineup loaded.')}catch(e){msg(e.message)}};
 window.OrbitLineups={open:()=>host.click()};
+const shared=new URLSearchParams(location.search).get('lineup');if(shared){try{parse(shared);$('lineup-code').value=shared;host.onclick=()=>{read();render();dialog.showModal();msg('Shared lineup ready. Select Import lineup to save it.')}}catch{}}
 })();

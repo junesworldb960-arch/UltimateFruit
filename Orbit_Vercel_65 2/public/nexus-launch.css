@@ -4,9 +4,11 @@ body:not(.light){--bg:#09111b;--panel:#111d2a;--ink:#f1f5fa;--muted:#a9b9ca;--li
 body.light{--nx-surface:#f7faf6;--nx-border:#cbd8c9;--nx-muted:#4e6254}
 .nx-skip{position:fixed;left:16px;top:8px;transform:translateY(-150%);z-index:2147483645;color:#0b1b16;background:#b5f9d6;padding:12px;border-radius:8px}
 .nx-skip:focus{transform:none}
-header{position:sticky;top:0;padding:14px max(20px,calc((100% - 1240px)/2));background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(18px);gap:8px;z-index:30}
+header{position:sticky;top:0;padding:14px max(20px,calc((100% - 1240px)/2));background:var(--bg);backdrop-filter:none;gap:8px;z-index:30}
 .nx-brand{text-decoration:none;display:flex;align-items:center;gap:10px;flex:none;margin-right:8px}
-.nx-brand:before{content:"";width:31px;height:31px;background:url(./favicon.svg) center/contain no-repeat}
+.nx-brand:before{content:none!important}
+.nx-brand,.nx-brand *{animation:none!important;transition:none!important;transform:none!important;opacity:1!important;filter:none!important;text-shadow:none!important;box-shadow:none!important;will-change:auto!important}
+.nx-logo-mark{width:31px;height:31px;flex:0 0 31px;display:block}
 .nx-brand strong{font-weight:850;font-size:24px;letter-spacing:-1.1px;margin:0;white-space:nowrap}
 header button{font-size:13px;padding:9px 12px;border-radius:8px;background:transparent;border-color:transparent;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 header #accountButton{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:750;max-width:240px}

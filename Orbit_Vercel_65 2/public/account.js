@@ -294,6 +294,20 @@ const isHome=(()=>{
 
 // Global Nexus XP & Level system scoped to the signed-in account
 const xpKey=()=>scope('nexus.globalXp.v1');
+const checkinKey='orbit.dashboard.checkins.v1';
+function checkinDate(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function streakSnapshot(record=false){
+ const now=new Date(),today=checkinDate(now);let saved=[];try{saved=JSON.parse(window.OrbitStorage.getItem(checkinKey)||'[]')}catch{}
+ const dates=new Set((Array.isArray(saved)?saved:[]).filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&x<=today));
+ try{const history=JSON.parse(window.OrbitStorage.getItem('orbit.missions.v1')||'{}');for(const [d,row] of Object.entries(history.days||{}))if(row?.apps?.length&&d<=today)dates.add(d)}catch{}
+ if(record){dates.add(today);try{window.OrbitStorage.setItem(checkinKey,JSON.stringify([...dates].sort().slice(-400)))}catch{return {streak:0,days:[...dates],rewards:[]}}}
+ let day=new Date(now);day.setHours(12,0,0,0);if(!dates.has(today))day.setDate(day.getDate()-1);
+ let streak=0;while(dates.has(checkinDate(day))){streak++;day.setDate(day.getDate()-1)}
+ const rewards=[[3,75],[7,175],[14,350],[30,900]];
+ if(record)for(const [goal,xp] of rewards)if(streak>=goal)awardXP(xp,goal+'-day check-in streak','checkin:'+goal);
+ const claimed=read(xpKey(),{}).rewardKeys||[];
+ return {streak,days:[...dates],rewards:rewards.map(([goal,xp])=>({goal,xp,claimed:claimed.includes('checkin:'+goal)}))};
+}
 function getXP(){
  const raw=read(xpKey(),{xp:0,plays:0,lastDay:'',streak:0,log:[]});
  const xp=Math.max(0,Number(raw?.xp)||0);
@@ -302,10 +316,11 @@ function getXP(){
  const nextReq=level*level*100;
  return {xp,level,prevReq,nextReq,pct:Math.min(100,Math.round(((xp-prevReq)/(nextReq-prevReq))*100)),plays:Number(raw?.plays)||0,streak:Number(raw?.streak)||0,lastDay:raw?.lastDay||''};
 }
-function awardXP(amount,label=''){
+function awardXP(amount,label='',rewardKey=''){
  const pts=Math.max(0,Math.min(5000,Math.round(Number(amount)||0)));
  if(!pts)return getXP();
  const raw=read(xpKey(),{xp:0,plays:0,lastDay:'',streak:0});
+ if(rewardKey){raw.rewardKeys=Array.isArray(raw.rewardKeys)?raw.rewardKeys:[];if(raw.rewardKeys.includes(rewardKey))return getXP();raw.rewardKeys.push(rewardKey)}
  const beforeLv=Math.floor(Math.sqrt((Number(raw.xp)||0)/100))+1;
  raw.xp=(Number(raw.xp)||0)+pts;
  raw.plays=(Number(raw.plays)||0)+1;
@@ -533,7 +548,7 @@ function flushActivity(){
 }
 function startActivity(){
  if(!appId||activePage)return
- activePage=true;activityWrite(appId,0,true);activeSince=document.hidden?0:Date.now()
+ activePage=true;activityWrite(appId,0,true);streakSnapshot(true);activeSince=document.hidden?0:Date.now()
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startActivity,{once:true});else startActivity()
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushActivity();else if(activePage)activeSince=Date.now()})
@@ -968,7 +983,7 @@ window.NexusAccount={
  getActivity(){flushActivity();return activity()},
  getCachedGameHistory,
  mergeActivity(incoming){const current=activity();for(const [id] of appDirectory){const row=incoming?.[id];if(!row||typeof row!=='object')continue;const old=current[id]||{};const n=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,Number.MAX_SAFE_INTEGER):0;current[id]={visits:Math.max(n(old.visits),n(row.visits)),seconds:Math.max(n(old.seconds),n(row.seconds)),last:Math.max(n(old.last),n(row.last))}}localStorage.setItem(activityKey,JSON.stringify(current));},
- show,api,status,scope,best,fetchBest,getXP,awardXP,exportProfileData,importProfileData,
+ show,api,status,scope,best,fetchBest,getXP,awardXP,streakSnapshot,exportProfileData,importProfileData,
  attach(id){const b=document.getElementById(id);if(b){buttons.add(b);b.onclick=show;labels()}}
 };
 status().then(async s=>{

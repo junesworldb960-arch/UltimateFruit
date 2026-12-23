@@ -53,15 +53,13 @@
   </div>
   <div class="grid">
     <!-- 1. Tic-Tac-Toe -->
-    <section class="card">
-      <h3>1. Tic-Tac-Toe vs AI <span id="tttStatus">Your turn (X)</span></h3>
+    <section class="card" id="mini-1" style="scroll-margin-top:100px"><h3>1. Tic-Tac-Toe vs AI <span id="tttStatus">Your turn (X)</span></h3>
       <div class="ttt" id="tttGrid"></div>
       <div class="row"><button class="btn primary" id="tttReset">New Game</button></div>
     </section>
 
     <!-- 2. Mini Snake -->
-    <section class="card">
-      <h3>2. Mini Snake <span id="snMeta">Score: 0</span></h3>
+    <section class="card" id="mini-2" style="scroll-margin-top:100px"><h3>2. Mini Snake <span id="snMeta">Score: 0</span></h3>
       <canvas id="snCanvas" width="240" height="180" style="width:100%;max-width:260px;border-radius:10px;background:#070c16;border:1px solid var(--border)"></canvas>
       <div class="row">
         <button class="btn primary" id="snStart">Play</button>
@@ -71,8 +69,7 @@
     </section>
 
     <!-- 3. Rock Paper Scissors -->
-    <section class="card">
-      <h3>3. Rock Paper Scissors <span id="rpsRec">0W / 0L / 0T</span></h3>
+    <section class="card" id="mini-3" style="scroll-margin-top:100px"><h3>3. Rock Paper Scissors <span id="rpsRec">0W / 0L / 0T</span></h3>
       <div class="row">
         <button class="btn" data-rps="Rock">🪨 Rock</button>
         <button class="btn" data-rps="Paper">📄 Paper</button>
@@ -82,46 +79,40 @@
     </section>
 
     <!-- 4. Stroop Color Reflex -->
-    <section class="card">
-      <h3>4. Stroop Color Test <span id="stScore">Score: 0</span></h3>
+    <section class="card" id="mini-4" style="scroll-margin-top:100px"><h3>4. Stroop Color Test <span id="stScore">Score: 0</span></h3>
       <div id="stWord" style="font:800 1.8rem system-ui;text-align:center;padding:8px 0">—</div>
       <div class="row" id="stBtns" style="justify-content:center"></div>
       <span class="muted" style="text-align:center">Click the INK color, not the word!</span>
     </section>
 
     <!-- 5. Mental Math Sprint -->
-    <section class="card">
-      <h3>5. Mental Math Sprint <span id="mmTime">30s</span></h3>
+    <section class="card" id="mini-5" style="scroll-margin-top:100px"><h3>5. Mental Math Sprint <span id="mmTime">30s</span></h3>
       <div id="mmQ" style="font:800 1.45rem ui-monospace,monospace;color:var(--gold)">Press Start</div>
       <div class="row"><input type="number" id="mmIn" placeholder="Answer"><button class="btn primary" id="mmGo">Start</button></div>
       <div class="out" id="mmOut">Score: 0</div>
     </section>
 
     <!-- 6. Speed Typing Test -->
-    <section class="card">
-      <h3>6. Speed Typing Test <span id="tpWpm">0 WPM</span></h3>
+    <section class="card" id="mini-6" style="scroll-margin-top:100px"><h3>6. Speed Typing Test <span id="tpWpm">0 WPM</span></h3>
       <div id="tpText" class="muted" style="color:#dbe7f5;font-size:13px"></div>
       <input type="text" id="tpIn" placeholder="Start typing above sentence…">
       <div class="row"><button class="btn" id="tpNew">New Sentence</button><span class="out" id="tpMsg"></span></div>
     </section>
 
     <!-- 7. Yahtzee-Lite Dice -->
-    <section class="card">
-      <h3>7. Hold &amp; Roll Dice (5×d6) <span id="yzSum">Sum: 0</span></h3>
+    <section class="card" id="mini-7" style="scroll-margin-top:100px"><h3>7. Hold &amp; Roll Dice (5×d6) <span id="yzSum">Sum: 0</span></h3>
       <div class="row" id="yzDice"></div>
       <div class="row"><button class="btn primary" id="yzRoll">Roll Unheld</button><span class="muted">Click dice to lock/unlock!</span></div>
     </section>
 
     <!-- 8. Simon Says -->
-    <section class="card">
-      <h3>8. Simon Says Memory <span id="smLvl">Level 1</span></h3>
+    <section class="card" id="mini-8" style="scroll-margin-top:100px"><h3>8. Simon Says Memory <span id="smLvl">Level 1</span></h3>
       <div class="simon" id="smGrid"></div>
       <div class="row"><button class="btn primary" id="smStart">Start</button><span class="muted" id="smMsg">Repeat the colors!</span></div>
     </section>
 
     <!-- 9. High-Low Cards -->
-    <section class="card">
-      <h3>9. High-Low Card Streak <span id="hlStreak">Streak: 0</span></h3>
+    <section class="card" id="mini-9" style="scroll-margin-top:100px"><h3>9. High-Low Card Streak <span id="hlStreak">Streak: 0</span></h3>
       <div id="hlCard" style="font:800 2rem ui-monospace,monospace;text-align:center;color:var(--gold)">7</div>
       <div class="row" style="justify-content:center">
         <button class="btn primary" id="hlHi">Higher ▲</button>
@@ -131,23 +122,20 @@
     </section>
 
     <!-- 10. Magic 8-Ball -->
-    <section class="card">
-      <h3>10. Magic 8-Ball Oracle <span>Ask</span></h3>
+    <section class="card" id="mini-10" style="scroll-margin-top:100px"><h3>10. Magic 8-Ball Oracle <span>Ask</span></h3>
       <div class="row"><input type="text" id="m8In" placeholder="Ask a yes/no question…"><button class="btn primary" id="m8Btn">Shake</button></div>
       <div class="out" id="m8Out">🎱 Concentrate and ask!</div>
     </section>
 
     <!-- 11. Word Scramble Mini -->
-    <section class="card">
-      <h3>11. Brain Anagram <span>Solve</span></h3>
+    <section class="card" id="mini-11" style="scroll-margin-top:100px"><h3>11. Brain Anagram <span>Solve</span></h3>
       <div id="anWord" style="font:800 1.4rem ui-monospace,monospace;letter-spacing:.16em;color:var(--accent)"></div>
       <div class="row"><input type="text" id="anIn" placeholder="Unscramble…"><button class="btn primary" id="anBtn">Check</button><button class="btn" id="anNew">Next</button></div>
       <div class="out" id="anOut"></div>
     </section>
 
     <!-- 12. Unit Converter -->
-    <section class="card">
-      <h3>12. Live Unit Converter <span>Tool</span></h3>
+    <section class="card" id="mini-12" style="scroll-margin-top:100px"><h3>12. Live Unit Converter <span>Tool</span></h3>
       <div class="row">
         <input type="number" id="ucVal" value="10">
         <select id="ucMode">
@@ -163,20 +151,18 @@
     </section>
 
     <!-- 13. Quick Stopwatch -->
-    <section class="card">
-      <h3>13. Precision Stopwatch <span>Tool</span></h3>
+    <section class="card" id="mini-13" style="scroll-margin-top:100px"><h3>13. Precision Stopwatch <span>Tool</span></h3>
       <div id="swFace" style="font:800 1.8rem ui-monospace,monospace;color:#fff">00:00.0</div>
       <div class="row"><button class="btn primary" id="swTog">Start</button><button class="btn" id="swReset">Reset</button></div>
     </section>
 
     <!-- 14. WCAG Contrast Checker -->
-    <section class="card">
-      <h3>14. Color Contrast Checker <span>Design</span></h3>
+    <section class="card" id="mini-14" style="scroll-margin-top:100px"><h3>14. Color Contrast Checker <span>Design</span></h3>
       <div class="row"><input type="color" id="ccFg" value="#f8fafc"><input type="color" id="ccBg" value="#0b1220"></div>
       <div id="ccSample" style="padding:8px 10px;border-radius:8px;text-align:center;font-weight:700">Sample Readable Text</div>
       <div class="out" id="ccOut"></div>
     </section>
-<section class="card"><h3>15. Number Trail <span>New game</span></h3><p class="muted">Find the numbers in ascending order. Choose a larger board for a more challenging time trial.</p><label for="trailSize">Board size</label><select id="trailSize"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select><button type="button" class="btn primary" id="trailStart">Start</button><div id="trailPad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0"></div><div class="out" role="status" aria-live="polite" id="trailStatus">Press Start to play</div><p class="muted" id="trailRecord"></p></section>
+<section class="card" id="mini-15" style="scroll-margin-top:100px"><h3>15. Number Trail <span>New game</span></h3><p class="muted">Find the numbers in ascending order. Choose a larger board for a more challenging time trial.</p><label for="trailSize">Board size</label><select id="trailSize"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select><button type="button" class="btn primary" id="trailStart">Start</button><div id="trailPad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0"></div><div class="out" role="status" aria-live="polite" id="trailStatus">Press Start to play</div><p class="muted" id="trailRecord"></p></section>
   </div>
 </main>
 <script>
