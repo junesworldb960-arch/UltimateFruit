@@ -61,8 +61,10 @@ async function read(){
   // in-flight status request. A valid cloud identity can skip that extra wait.
   if(account.identity.kind!=='cloud'){
    const state=await account.status();
-   if(state.user&&['google','guest'].includes(account.identity.kind)&&!account.identity.manual){setStatus('Restoring your signed-in account…');return}
-   gate(false);setStatus('Sign in with your owner Google account.');return
+   if(account.identity.kind!=='cloud'){
+    if(state.user&&['google','guest'].includes(account.identity.kind)&&!account.identity.manual){setStatus('Restoring your signed-in account…');return}
+    gate(false);setStatus('Sign in with your owner Google account.');return
+   }
   }
   const d=await account.api('owner/settings','GET',undefined,true);
   if(seq!==requestId)return;
@@ -92,7 +94,16 @@ form.addEventListener('submit',async e=>{
  finally{publishing=false;updateControls();renderGames()}
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)read()});
-window.addEventListener('storage',e=>{if(e.key==='nexus.identity.v1'){gate(false,'Account changed in another tab. Reload to verify.');setStatus('Account changed. Reloading account session…');location.reload()}});
+window.addEventListener('storage',e=>{
+ if(e.key!=='nexus.identity.v1')return;
+ let next=null;try{next=JSON.parse(e.newValue)}catch{}
+ if(next?.id===account.identity.id){
+  // A cloud connection update is not a profile switch; do not navigate.
+  if(next.kind!=='cloud'){gate(false,'Cloud session needs verification. Your unpublished draft is preserved.');setStatus('Check access again to verify your owner session.')}
+  return
+ }
+ gate(false,'Account changed in another tab. Reload to verify.');setStatus('Account changed. Reloading account session…');location.reload()
+});
 fetch('./build.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{$('build-info').textContent='Deployed build: '+d.build+' · '+d.applications+' worlds'}).catch(()=>{$('build-info').textContent='Build information unavailable'});
 read();
 })();

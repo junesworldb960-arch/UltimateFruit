@@ -385,15 +385,29 @@ async function leaveCloud(){
 async function enterDevice(x){await before();await leaveCloud();enter(x)}
 const buttons=new Set();
 function labels(){
- const x=getXP();
- const tag=identity.kind==='guest'?'Sign in':identity.name+' · '+(isGoogleProfile(identity)?(confirmed?'Google · Cloud':'Google · Reconnect'):(identity.kind==='cloud'?(confirmed?'Cloud':'Reconnect'):'Lv '+x.level));
- for(const b of buttons)b.textContent=tag;
+ // The selected profile never changes merely because a network check is pending.
+ // Connection details belong in the profile dialog and tooltip, not in the header.
+ const tag=identity.kind==='guest'?'Sign in':identity.name;
+ const state=identity.kind==='guest'?'Open account sign-in':isGoogleProfile(identity)?(confirmed?'Google cloud connected':identity.kind==='cloud'?'Checking Google cloud session':'Google profile saved on this device; reconnect in account settings'):identity.kind==='cloud'?(confirmed?'Cloud connected':'Checking cloud session'):'Local profile';
+ for(const b of buttons){if(b.textContent!==tag)b.textContent=tag;b.title=state;b.setAttribute('aria-label',identity.kind==='guest'?'Sign in':tag+' — account settings')}
  updateDock();
+}
+function adoptSameProfile(next,persist=true){
+ if(!next||next.id!==identity.id)return false;
+ const changed=next.kind!==identity.kind||next.name!==identity.name||next.email!==identity.email||next.provider!==identity.provider||next.picture!==identity.picture;
+ if(changed){identity=next;if(persist)try{setSession(next)}catch{}}
+ if(next.kind!=='cloud')confirmed=false;
+ labels();return true
 }
 let refreshBusy=false;
 function refreshIdentityFromStorage(){
  const next=read(key,null,localStorage)||readCookie('nexus_id')||guest
- if(next.id===identity.id&&next.name===identity.name&&next.kind===identity.kind&&next.provider===identity.provider&&next.email===identity.email){labels();return}
+ if(next.id===identity.id){
+  const reconnect=next.kind==='cloud'&&identity.kind!=='cloud';
+  adoptSameProfile(next,false);
+  if(reconnect)status().catch(()=>{});
+  return
+ }
  if(refreshBusy)return
  refreshBusy=true
  before().then(()=>location.reload()).catch(()=>{
@@ -405,7 +419,12 @@ function refreshIdentityFromStorage(){
 let statusPending=null;
 async function status(){
  if(!statusPending)statusPending=api('status').finally(()=>{statusPending=null});
- const d=await statusPending;confirmed=verified(d.user)&&d.user.id===identity.id;labels();return d
+ const d=await statusPending;
+ confirmed=verified(d.user)&&d.user.id===identity.id;
+ // Metadata refresh on the SAME account can safely happen without a navigation.
+ if(!switchingAccount&&confirmed)adoptSameProfile(account(d.user));
+ else if(!switchingAccount&&!d.user&&identity.kind==='cloud'&&isGoogleProfile(identity))adoptSameProfile({...identity,kind:'google'});
+ labels();return d
 }
 const queueKey=scope('nexus.sync.pending.2'),personal=new Map();
 const scoreName=game=>game==='dead-signal'?'deadsignal_run':game==='riftbound'?'riftbound_run':game;
@@ -948,13 +967,13 @@ status().then(async s=>{
     storeQueue();localStorage.setItem(done,'1')
    }
   }
-  if(identity.kind!=='cloud'){setSession(account(s.user));location.reload();return}
+  if(identity.kind!=='cloud')adoptSameProfile(account(s.user));
   await flush();return
  }
  if(identity.kind==='cloud'&&s.configured===true){
-  if(isGoogleProfile(identity))setSession({...identity,kind:'google'});
-  else if(!s.user)setSession(guest);else return;
-  location.reload();return
+  if(isGoogleProfile(identity)){adoptSameProfile({...identity,kind:'google'});return}
+  if(!s.user){setSession(guest);location.reload()}
+  return
  }
  if(verified(s.user)&&identity.kind==='guest'&&!identity.manual){setSession(account(s.user));location.reload()}
 }).catch(()=>{});
