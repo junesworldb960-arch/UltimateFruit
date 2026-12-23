@@ -85,7 +85,7 @@ function updateCircuit(a){
  const done=g=>Boolean((data.days[today()]||[]).includes(g.id)||(a[g.id]?.last&&new Date(a[g.id].last).toDateString()===new Date().toDateString()));
  let complete=chosen.filter(done).length;byId('nx-circuit-progress').textContent=complete+' / 3';
  host.replaceChildren(...chosen.map(g=>{const item=btn((done(g)?'✓ ':'')+g.name,()=>profile(g),done(g)?'nx-circuit-done':'');item.setAttribute('aria-label',(done(g)?'Explored: ':'Explore: ')+g.name);return item}));
- next.disabled=complete===3;next.textContent=complete===3?'Circuit complete!':'Explore next →';next.onclick=()=>{const g=chosen.find(x=>!done(x));if(g)profile(g,'Daily circuit · '+g.name)};
+ next.disabled=complete===3;next.textContent=complete===3?'Circuit complete!':'Explore next →';next.onclick=()=>{const fresh=activity();const g=dailyCircuit().find(x=>!((data.days[today()]||[]).includes(x.id)||(fresh[x.id]?.last&&new Date(fresh[x.id].last).toDateString()===new Date().toDateString())));if(g){location.assign(gameUrl(g));}else{updateCircuit(fresh);}};
 }
 function pickDaily(){const day=today();let seed=2166136261;for(const ch of day)seed=Math.imul(seed^ch.charCodeAt(0),16777619);return apps[(seed>>>0)%apps.length]}
 byId('nx-daily').onclick=()=>profile(pickDaily(),'Daily pick · '+pickDaily().name);
