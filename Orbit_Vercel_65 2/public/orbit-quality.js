@@ -63,74 +63,7 @@ const SFX={
 };
 window.OrbitSFX=SFX;
 
-// XP toast notification
-let toastHost=null;
-function showToast(text,gold=false){
- if(!document.body)return;
- if(!toastHost){
-  toastHost=document.createElement('div');
-  toastHost.id='orbitToastHost';
-  toastHost.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99995;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font:700 12.5px/1.2 system-ui,-apple-system,sans-serif';
-  document.body.append(toastHost);
- }
- const t=document.createElement('div');
- t.textContent=text;
- t.style.cssText=`padding:8px 14px;border-radius:999px;background:${gold?'linear-gradient(135deg,#ffd166,#ff9f43)':'rgba(12,22,40,.92)'};color:${gold?'#0c1220':'#7ef2c8'};border:1px solid ${gold?'#ffe599':'rgba(126,242,200,.5)'};box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(8px);opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s`;
- toastHost.append(t);
- requestAnimationFrame(()=>{t.style.opacity='1';t.style.transform='translateY(0)'});
- setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(-8px)';setTimeout(()=>t.remove(),240)},gold?3000:1800);
-}
-window.addEventListener('nexus:xp',e=>{
- const d=e.detail||{};
- if(d.leveledUp){SFX.play('levelUp');showToast(`LEVEL UP! Lv ${d.level} · +${d.gained} XP`,true)}
- else if(d.gained>=10){showToast(`+${d.gained} XP${d.label?' · '+d.label:''}`,false)}
-});
-
-// Add compact Sound + Fullscreen buttons into the floating Nexus SSO dock if present
-let muteBtn=null,fsBtn=null;
-function updateBtns(){
- if(muteBtn){muteBtn.textContent=muted?'🔇':'🔊';muteBtn.title=muted?'Unmute game audio (M)':'Mute game audio (M)';}
-}
-function attachDockControls(){
- const dock=document.getElementById('nxSsoDock');
- if(!dock||muteBtn)return;
- muteBtn=document.createElement('button');muteBtn.type='button';muteBtn.className='nx-dock-btn';muteBtn.style.padding='0 9px';
- muteBtn.onclick=()=>SFX.toggle();
- fsBtn=document.createElement('button');fsBtn.type='button';fsBtn.className='nx-dock-btn';fsBtn.style.padding='0 9px';fsBtn.textContent='⛶';fsBtn.title='Toggle fullscreen';
- fsBtn.onclick=()=>{
-  try{
-   if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
-   else document.exitFullscreen?.();
-  }catch{}
- };
- dock.prepend(muteBtn,fsBtn);
- updateBtns();
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(attachDockControls,40),{once:true});
-else setTimeout(attachDockControls,40);
-
-// Prevent accidental page scrolling on Arrow keys when interacting with a game canvas
-addEventListener('keydown',e=>{
- const t=e.target;
- if(t&&(t.matches?.('input,textarea,select')||t.isContentEditable))return;
- if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&document.querySelector('canvas')){
-  if(!document.querySelector('#nxAccountDialog[open]')){SFX.toggle();return}
- }
- if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&document.querySelector('canvas')){
-  if(!document.querySelector('#nxAccountDialog[open]'))e.preventDefault();
- }
-},{passive:false});
-
-// Award small daily/session XP on first real interaction in a sub-app
-let awardedSession=false;
-function giveSessionXP(){
- if(awardedSession||!window.NexusAccount?.awardXP)return;
- const p=location.pathname;
- if(!/\/apps\//i.test(p)&&!/arena\.html/i.test(p))return;
- awardedSession=true;
- const appMatch=p.match(/\/apps\/([^\/]+)/i);
- const label=appMatch?appMatch[1].replace(/^\w/,c=>c.toUpperCase()):'Arena';
- window.NexusAccount.awardXP(15,label);
-}
-addEventListener('pointerdown',giveSessionXP,{once:true,passive:true});
+// XP is earned only through game-specific events; no floating notifications.
+function updateBtns(){}
+window.addEventListener('nexus:xp',e=>{if(e.detail?.leveledUp)SFX.play('levelUp')});
 })();

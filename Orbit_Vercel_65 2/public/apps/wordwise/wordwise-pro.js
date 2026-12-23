@@ -46,7 +46,7 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    #wpBtn{position:fixed;left:12px;bottom:12px;z-index:2147482000;background:#16251f;color:#d7ff97;border:1px solid #829e65;border-radius:10px;padding:7px 12px;font:700 12px system-ui;cursor:pointer;box-shadow:0 4px 14px #0006;display:flex;align-items:center;gap:6px}
+    #wpBtn{position:static;flex:0 0 auto;margin:4px 6px;background:#16251f;color:#d7ff97;border:1px solid #829e65;border-radius:10px;padding:7px 12px;font:700 12px system-ui;cursor:pointer;box-shadow:0 4px 14px #0006;display:flex;align-items:center;gap:6px}
     #wpBtn:hover{background:#233d32}
     #wpPanel{position:fixed;left:12px;bottom:52px;z-index:2147482500;width:min(410px,calc(100vw - 24px));max-height:min(78vh,590px);overflow-y:auto;background:rgba(12,20,18,.97);color:#edf6ee;border:1px solid #759c72;border-radius:14px;padding:14px;font:13px/1.45 system-ui;box-shadow:0 18px 48px #000c;display:none}
     #wpPanel.open{display:block}
@@ -74,7 +74,9 @@
   btn.id = 'wpBtn';
   btn.innerHTML = '📚 <span>Vocab Lab</span>';
   btn.title = 'Wordwise Vocab Lab (Ctrl+L)';
-  document.body.appendChild(btn);
+  function placeButton(){const host=document.querySelector('.top-actions,.header-actions,header');if(host&&!btn.isConnected)host.append(btn)}
+  placeButton();if(!btn.isConnected)requestAnimationFrame(placeButton);
+  if(!btn.isConnected){const observer=new MutationObserver(()=>{placeButton();if(btn.isConnected)observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),5000)}
 
   const panel = document.createElement('div');
   panel.id = 'wpPanel';

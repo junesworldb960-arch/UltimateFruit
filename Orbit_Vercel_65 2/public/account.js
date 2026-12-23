@@ -316,6 +316,12 @@ function awardXP(amount,label=''){
   raw.lastDay=today;
  }
  try{localStorage.setItem(xpKey(),JSON.stringify(raw))}catch{}
+ try{
+ const key=scope('orbit.earned-xp-history.v1'),history=read(key,[]);
+ const name=appDirectory.find(a=>a[0]===appId)?.[1]||'Nexus Orbit';
+ const entry={name,amount:pts,label:String(label||'').slice(0,120),at:Date.now()};
+ localStorage.setItem(key,JSON.stringify([entry,...(Array.isArray(history)?history:[])].slice(0,40)));
+ }catch{}
  orbitMission.event('xp',{amount:pts});
  const after=getXP();
  labels();
@@ -473,7 +479,7 @@ function loadGsi(){
  return gsiPromise
 }
 const appDirectory=[
- ['voxel','Voxelcraft'],['four','Twenty Four Lab'],['summit','FourNums Summit'],['drift','Gravity Drift'],['chess','Chess Studio'],['calculator','Human Calculator'],['keystory','KeyStory'],['wordwise','Wordwise'],['nile','Nile Atlas'],['arcade','Orbit Arcade'],['studio','Orbit Studio'],['zen','Focus Lab'],['lab','Code Lab'],['christmas','Winter Wonderland'],['arcade2','Holiday Arcade'],['games2','Classic Games'],['lab2','Science Lab'],['mega','Orbit Infinity'],['vault','Arcade Vault'],['arena2','Hyper Arena'],['music','Synth & Rhythm Lab'],['trivia','Trivia & Word Forge'],['riftbound','Riftbound Omega'],['dead-signal','Dead Signal'],['hyper-suite','Orbit Hyper-Suite'],['expedition','Orbit Expedition Lab'],['frontier','Frontier Command']
+ ['voxel','Voxelcraft'],['four','Twenty Four Lab'],['summit','FourNums Summit'],['drift','Gravity Drift'],['chess','Chess Studio'],['calculator','Human Calculator Academy'],['keystory','KeyStory'],['wordwise','Wordwise'],['nile','Nile Atlas'],['arcade','Mega Arcade'],['studio','Orbit Studio'],['zen','Orbit Focus Lab'],['lab','Orbit Code Lab'],['christmas','Winter Wonderland'],['arcade2','Holiday Arcade 15-in-1'],['games2','Classic & Brain 15-in-1'],['lab2','Science & Space Lab'],['mega','Orbit Infinity'],['vault','Orbit Arcade Vault'],['arena2','Orbit Hyper-Arena'],['music','Orbit Synth & Rhythm Lab'],['trivia','Orbit Trivia & Word Forge'],['riftbound','Riftbound Omega'],['dead-signal','Dead Signal'],['hyper-suite','Orbit Hyper-Suite'],['expedition','Orbit Expedition Lab'],['frontier','Frontier Command']
 ]
 const activityKey=scope('orbit.profile.activity.v2'),activity=()=>read(activityKey,{})
 const appId=standalone?'four':(location.pathname.match(/\/apps\/([^/]+)/)?.[1]||(location.pathname.endsWith('arena.html')?'arcade':null))
@@ -516,7 +522,7 @@ let displayPref=(()=>{const v=read(displayKey(),{});return {brightness:Math.max(
 function applyDisplay(){
  document.documentElement.classList.toggle('orbit-canvas-boost',displayPref.brightness!==1);
  document.documentElement.style.setProperty('--orbit-canvas-boost',String(displayPref.brightness));
- if(dock)dock.dataset.position=displayPref.position;
+
 }
 function saveDisplay(){try{localStorage.setItem(displayKey(),JSON.stringify(displayPref))}catch{}applyDisplay()}
 function gameProfile(host){
@@ -582,16 +588,14 @@ function gameProfile(host){
  el('p',identity.kind==='guest'?'Playing as guest. Create a profile to keep your own progress.':'Progress is scoped to your selected profile. Supported cloud scores sync when signed in.',box);
 }
 function displayPanel(host){
- const panel=el('details','',host);panel.id='nxDisplayPanel';panel.className='nx-display-panel';el('summary','Display & profile dock',panel);
+ const panel=el('details','',host);panel.id='nxDisplayPanel';panel.className='nx-display-panel';el('summary','Display settings',panel);
  const label=el('label','Game canvas brightness',panel),readout=el('strong',' '+Math.round(displayPref.brightness*100)+'%',label);
  const range=el('input','',label);range.type='range';range.min='.55';range.max='2.5';range.step='.05';range.value=displayPref.brightness;range.setAttribute('aria-label','Game canvas brightness');
  const update=v=>{displayPref.brightness=Math.max(.55,Math.min(2.5,Number(v)||1));range.value=displayPref.brightness;readout.textContent=' '+Math.round(displayPref.brightness*100)+'%';saveDisplay()};
  range.oninput=()=>update(range.value);
  const row=el('div','',panel);for(const [name,v] of [['Dim',.75],['Normal',1],['Bright',1.4],['High contrast',2],['Maximum',2.5]]){const b=el('button',name,row);b.type='button';b.onclick=()=>update(v)}
  el('p','Canvas brightness is saved for this game and profile. Dead Signal also has its own arena lighting control.',panel);
- const pos=el('label','Profile dock position',panel),select=el('select','',pos);
- for(const [value,text] of [['br','Bottom right'],['bl','Bottom left'],['tr','Top right'],['tl','Top left'],['bc','Bottom center']])select.add(new Option(text,value));
- select.value=displayPref.position;select.onchange=()=>{displayPref.position=select.value;saveDisplay()};
+ el('p','Open Nexus tools with Alt + Shift + T, or open your profile with Alt + Shift + P.',panel);
  return panel;
 }
 
@@ -805,40 +809,66 @@ function show(section){
  connect()
 }
 
-// Universal floating Nexus SSO dock on every sub-app page
+// Shared tools live in page flow, never above a playing field.
 let dock=null,dockBtn=null;
 function updateDock(){
- if(!dockBtn)return;
- const xp=getXP();
- dockBtn.replaceChildren();
- const av=document.createElement('span');av.className='nx-dock-av';
- if(identity.picture){const img=document.createElement('img');img.src=identity.picture;img.alt='';av.append(img)}
- else{av.textContent=identity.kind==='guest'?'✦':identity.name.slice(0,1).toUpperCase()}
- const txt=document.createElement('span');
- txt.textContent=appId?'Profile · '+identity.name:(identity.kind==='guest'?'Profile · Guest':'Profile · '+identity.name+' · Lv '+xp.level);
- dockBtn.append(av,txt);
- dockBtn.setAttribute('aria-label','Open player profile');dockBtn.title=identity.kind==='guest'?'Sign in once to use your account across Nexus games; individual game saves vary':(identity.name+' ('+identity.kind+') · '+xp.xp+' XP · Click to manage');
+ if(dockBtn)dockBtn.title='Nexus tools · '+identity.name+' · '+getXP().xp+' XP';
+}
+function openTools(){
+ document.getElementById('nxToolsDialog')?.remove();
+ try{if(document.pointerLockElement)document.exitPointerLock()}catch{}
+ const d=el('dialog');d.id='nxToolsDialog';d.setAttribute('aria-label','Nexus tools');document.body.append(d);
+ const heading=el('h2','Nexus tools',d);heading.id='nxToolsTitle';
+ const title=appDirectory.find(a=>a[0]===appId)?.[1]||'Nexus Orbit';
+ el('p',title+' · '+identity.name+' · Level '+getXP().level+' · '+getXP().xp+' XP',d);
+ const actions=el('div','',d);actions.className='nx-tools-grid';
+ function button(label,click){const b=el('button',label,actions);b.type='button';b.onclick=click;return b}
+ button('Player profile',()=>{d.close();show('game')});
+ button('Display settings',()=>{d.close();show('display')});
+ if(window.OrbitSFX){const b=button(window.OrbitSFX.muted?'Shared effects: off':'Shared effects: on',()=>{window.OrbitSFX.toggle();b.textContent=window.OrbitSFX.muted?'Shared effects: off':'Shared effects: on'})}
+ if(document.fullscreenEnabled)button(document.fullscreenElement?'Exit fullscreen':'Fullscreen',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();d.close()}catch{msg.textContent='Fullscreen is not available in this browser.'}});
+ if(!standalone||location.protocol!=='file:'){button('Game library',()=>location.href=rootPrefix+'index.html');button('Missions & rewards',()=>location.href=rootPrefix+'missions.html')}
+ const msg=el('p','',d);msg.setAttribute('role','status');
+ const details=el('details','',d);el('summary','Recent earned XP',details);
+ const history=read(scope('orbit.earned-xp-history.v1'),[]);
+ if(!Array.isArray(history)||!history.length)el('p','Complete an activity that awards XP to see rewards here. Opening a game no longer awards XP.',details);
+ else for(const v of history.slice(0,12)){const row=el('p','+'+v.amount+' XP · '+v.name+(v.label&&v.label.toLowerCase()!==appId?' · '+v.label:'')+' · '+new Date(v.at).toLocaleString(),details)}
+ const close=el('button','Close',d);close.type='button';close.onclick=()=>d.close();
+ d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }
 function ensureDock(){
- if(isHome||dock||!document.body)return;
- dock=document.createElement('div');dock.id='nxSsoDock';dock.setAttribute('aria-label','Nexus account dock');
- const home=document.createElement('a');home.className='nx-dock-home';home.href=rootPrefix+'index.html';home.textContent='← Nexus';
- dockBtn=document.createElement('button');dockBtn.type='button';dockBtn.className='nx-dock-btn';dockBtn.onclick=()=>show('game');
- if((!standalone||location.protocol!=='file:')&&appId!=='christmas')dock.append(home);dock.append(dockBtn);
- const display=document.createElement('button');display.type='button';display.className='nx-dock-display';display.textContent='☀ Display';display.setAttribute('aria-label','Game display settings');display.onclick=()=>show('display');dock.append(display);
- document.body.append(dock);
- applyDisplay();updateDock();
+ if(isHome||!appId||!document.body||dock?.isConnected)return;
+ const header=document.querySelector('.header-actions,.top-actions,header');
+ let host=header;
+ if(appId==='voxel')host=document.getElementById('menu');
+ if(!host&&appId!=='dead-signal')host=document.querySelector('main, .app, #app, #root');
+ // Dead Signal swaps its full menu for a fullscreen arena. Never add a dock to that arena.
+ if(!host&&appId==='dead-signal')return;
+ if(!host)return;
+ dock=el('span','',host);dock.id='nxSsoDock';dock.className='nx-tools-control';
+ dockBtn=el('button','Nexus tools',dock);dockBtn.type='button';dockBtn.className='nx-dock-btn';dockBtn.onclick=openTools;dockBtn.setAttribute('aria-haspopup','dialog');
+ updateDock();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureDock,{once:true});
-else ensureDock();
+function tidyApp(){
+ if(isHome||!appId)return;
+ if(/\/apps\/[^/]+\/(?:index\.html)?$/.test(location.pathname)){const title=appDirectory.find(a=>a[0]===appId)?.[1];if(title)document.title=title+' | Nexus Orbit'}
+ for(const a of document.querySelectorAll('a[href]')){
+  try{const url=new URL(a.href),home=new URL(rootPrefix+'index.html',location.href);if(url.origin===home.origin&&url.pathname===home.pathname&&/^(?:←\s*)?(?:Nexus|Orbit\+?|Orbit library|Library)$/i.test(a.textContent.trim()))a.textContent='Back to Nexus'}catch{}
+ }
+ // Targeted accessibility and presentation corrections.
+ if(appId==='chess'){
+  for(const x of document.querySelectorAll('select')){const gm=[...x.options].find(o=>/Grandmaster/.test(o.text));if(gm){const selected=x.value;x.append(gm);x.value=selected}}
+ }
+ if(appId==='four')for(const img of document.querySelectorAll('img[src=""]')){img.removeAttribute('src');img.hidden=true}
+ ensureDock();
+ if(appId==='dead-signal'){let pending=false;const ob=new MutationObserver(()=>{if(dock?.isConnected||pending)return;pending=true;requestAnimationFrame(()=>{pending=false;ensureDock()})});ob.observe(document.body,{childList:true,subtree:true})}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tidyApp,{once:true});else tidyApp();
 applyDisplay();
-document.addEventListener('fullscreenchange',()=>{
- if(!dock)return;
- const target=document.fullscreenElement;
- if(target&&target.tagName!=='CANVAS'&&target.tagName!=='VIDEO')target.append(dock);
- else document.body.append(dock);
-});
-window.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&e.code==='KeyP'){e.preventDefault();e.stopImmediatePropagation();show()}},true);
+window.addEventListener('keydown',e=>{
+ if(!e.altKey||!e.shiftKey)return;
+ if(e.code==='KeyP'||e.code==='KeyT'){e.preventDefault();e.stopImmediatePropagation();if(e.code==='KeyP')show();else if(appId)openTools()}
+},true);
 
 const css=el('style',`
 #nxAccountDialog{box-sizing:border-box;margin:auto;width:min(470px,94vw);position:fixed;inset:0;max-height:90dvh;padding:24px;border:1px solid #455782;border-radius:20px;background:#131b2e;color:#f1f6ff;text-align:left;overflow:auto;box-shadow:0 28px 100px #0008;font:15px/1.45 system-ui;color-scheme:dark;z-index:99999}
@@ -873,12 +903,17 @@ const css=el('style',`
 #nxAccountDialog .nx-google-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover}
 #nxAccountDialog .nx-google-badge strong{display:block;font-size:14px;color:#e4ffc1}
 #nxAccountDialog .nx-google-badge span{display:block;font-size:12px;color:#bdd0ef}
-#nxSsoDock{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483640;max-width:calc(100vw - 20px);display:flex;align-items:center;gap:6px;font:600 12px/1 system-ui,-apple-system,sans-serif}
-#nxSsoDock .nx-dock-home,#nxSsoDock .nx-dock-btn,#nxSsoDock .nx-dock-display{display:inline-flex;align-items:center;gap:7px;height:39px;padding:0 10px;border-radius:999px;border:1px solid rgba(126,242,200,.35);background:rgba(10,16,30,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ebf3ff;text-decoration:none;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .15s,border-color .15s,background .15s;margin:0}
-#nxSsoDock .nx-dock-home:hover,#nxSsoDock .nx-dock-btn:hover,#nxSsoDock .nx-dock-display:hover{transform:translateY(-1px);border-color:#7ef2c8;background:rgba(18,30,52,.95)}
-#nxSsoDock .nx-dock-btn{background:#183a2c;border-color:#83f1b9;color:#effff7;font-weight:800;max-width:52vw;overflow:hidden}
-#nxSsoDock .nx-dock-btn>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#nxSsoDock[data-position=bl]{right:auto;left:10px}#nxSsoDock[data-position=tr]{bottom:auto;top:10px}#nxSsoDock[data-position=tl]{right:auto;bottom:auto;left:10px;top:10px}#nxSsoDock[data-position=bc]{right:auto;left:50%;transform:translateX(-50%)}
+#nxSsoDock{position:static;display:inline-flex;flex:0 0 auto;align-items:center;max-width:100%;margin:4px 6px;vertical-align:middle;z-index:auto}
+#nxSsoDock .nx-dock-btn{font:650 12px/1.3 system-ui;padding:8px 11px;color:#eafff7;border:1px solid #4a8072;background:#19382e;border-radius:8px;white-space:nowrap;cursor:pointer}
+#nxSsoDock .nx-dock-btn:focus-visible{outline:2px solid #7ef2c8;outline-offset:3px}
+#nxToolsDialog{box-sizing:border-box;margin:auto;width:min(510px,94vw);max-height:87dvh;overflow:auto;padding:22px;border:1px solid #467466;background:#131e2b;color:#ecfaff;border-radius:18px;font:15px/1.5 system-ui;box-shadow:0 20px 90px #0009}
+#nxToolsDialog::backdrop{background:#050a13b8}
+#nxToolsDialog h2{font:800 24px system-ui;margin:0;color:#eafff7}
+#nxToolsDialog p{color:#bed5e0;overflow-wrap:anywhere}
+#nxToolsDialog button{font:650 14px system-ui;min-height:42px;padding:9px 12px;cursor:pointer;background:#203b3b;color:#effff8;border:1px solid #477065;border-radius:8px}
+#nxToolsDialog .nx-tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:14px}
+#nxToolsDialog details{padding:10px 0;border-top:1px solid #355053}
+#nxToolsDialog summary{cursor:pointer;color:#9df1d1;font-weight:700}
 html.orbit-canvas-boost canvas{filter:brightness(var(--orbit-canvas-boost)) !important}
 #nxAccountDialog .nx-game-profile{padding:12px;border:1px solid #4c7665;background:#132820;border-radius:12px;margin:10px 0}
 #nxAccountDialog .nx-game-profile h3{margin:0 0 10px;color:#c5f6aa}
@@ -886,9 +921,6 @@ html.orbit-canvas-boost canvas{filter:brightness(var(--orbit-canvas-boost)) !imp
 #nxAccountDialog .nx-game-metrics>div{border:1px solid #426154;border-radius:8px;padding:8px;min-width:0}
 #nxAccountDialog .nx-game-metrics strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#effff8}
 #nxAccountDialog .nx-display-panel input[type=range]{padding:8px 0;accent-color:#9af4b7}
-@media(max-width:480px){#nxSsoDock{gap:3px}#nxSsoDock .nx-dock-home,#nxSsoDock .nx-dock-btn,#nxSsoDock .nx-dock-display{padding:0 8px;font-size:11px}#nxSsoDock .nx-dock-btn{max-width:45vw}}
-#nxSsoDock .nx-dock-av{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#7ef2c8,#4fd1c5) no-repeat;background-clip:padding-box;color:#06131c;display:inline-flex;align-items:center;justify-content:center;font:800 11px system-ui;overflow:hidden;flex:none}
-#nxSsoDock .nx-dock-av img{width:100%;height:100%;object-fit:cover;display:block}
 `,document.head);
 
 function autoOpenGameProfile(){

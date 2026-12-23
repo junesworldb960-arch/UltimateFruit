@@ -3,7 +3,7 @@
 <head><script src="../../account.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Orbit 15-in-1 Science, Space &amp; Physics Lab</title>
+<title>Orbit 18-in-1 Science &amp; Space Lab</title>
 <style>
   :root{--bg:#09111f;--panel:#111d33;--panel2:#192947;--border:rgba(130,180,240,.25);--accent:#62d4ff;--accent2:#76efc4;--gold:#facc15;--text:#f8fafc;--muted:#9cb4d6}
   *{box-sizing:border-box}
@@ -32,52 +32,47 @@
   <span class="muted">Physics · Astronomy · Chemistry · Math Simulators</span>
 </header>
 <main>
-  <!-- 15. Live Solar System Canvas -->
-  <section class="card">
-    <h3>15. Live Solar System Simulator <span>Canvas</span></h3>
-    <canvas id="orbCanvas" width="900" height="210" style="width:100%;border-radius:12px;background:#050a14;border:1px solid var(--border)"></canvas>
-    <div class="row"><label class="muted">Speed <input id="orbSpeed" type="range" min="0" max="5" step="0.2" value="1.2" style="accent-color:var(--accent)"></label></div>
-  </section>
+
 
   <div class="grid">
     <!-- 1. Gravity Drop -->
     <section class="card">
       <h3>1. Gravity Drop Simulator <span>Physics</span></h3>
-      <div class="row"><select id="gdWorld"><option value="9.81">Earth (9.81 m/s²)</option><option value="1.62">Moon (1.62 m/s²)</option><option value="3.71">Mars (3.71 m/s²)</option><option value="24.79">Jupiter (24.79 m/s²)</option></select><input type="number" id="gdH" value="20" placeholder="Height (m)"></div>
+      <div class="row"><select id="gdWorld"><option value="9.81">Earth (9.81 m/s²)</option><option value="1.62">Moon (1.62 m/s²)</option><option value="3.71">Mars (3.71 m/s²)</option><option value="24.79">Jupiter (24.79 m/s²)</option></select><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Height (m)<input type="number" id="gdH" value="20" placeholder="Height (m)"></label></div>
       <div class="out" id="gdOut"></div>
     </section>
 
     <!-- 2. Planet Weight -->
     <section class="card">
       <h3>2. Planetary Weight Calculator <span>Space</span></h3>
-      <div class="row"><input type="number" id="pwKg" value="60" placeholder="Weight (kg)"></div>
+      <div class="row"><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Weight (kg)<input type="number" id="pwKg" value="60" placeholder="Weight (kg)"></label></div>
       <div class="out" id="pwOut" style="font-size:12px;line-height:1.6"></div>
     </section>
 
     <!-- 3. Ohm's Law -->
     <section class="card">
       <h3>3. Ohm's Law &amp; Power <span>V = IR</span></h3>
-      <div class="row"><input type="number" id="olV" value="12" placeholder="Volts (V)"><input type="number" id="olR" value="4" placeholder="Ohms (Ω)"></div>
+      <div class="row"><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Volts (V)<input type="number" id="olV" value="12" placeholder="Volts (V)"></label><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Ohms (Ω)<input type="number" id="olR" value="4" placeholder="Ohms (Ω)"></label></div>
       <div class="out" id="olOut"></div>
     </section>
 
     <!-- 4. Temp Triple Sync -->
     <section class="card">
       <h3>4. Temperature Triple Sync <span>°C °F K</span></h3>
-      <div class="row"><input type="number" id="tpC" value="20" placeholder="°C"><input type="number" id="tpF" value="68" placeholder="°F"><input type="number" id="tpK" value="293.15" placeholder="K"></div>
+      <div class="row"><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">°C<input type="number" id="tpC" value="20" placeholder="°C"></label><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">°F<input type="number" id="tpF" value="68" placeholder="°F"></label><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">K<input type="number" id="tpK" value="293.15" placeholder="K"></label></div>
     </section>
 
     <!-- 5. Space Travel Time -->
     <section class="card">
       <h3>5. Space Travel Estimator <span>Speed</span></h3>
-      <div class="row"><input type="number" id="spKph" value="40000" placeholder="km/h"></div>
+      <div class="row"><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">km/h<input type="number" id="spKph" value="40000" placeholder="km/h"></label></div>
       <div class="out" id="spOut" style="font-size:12px;line-height:1.6"></div>
     </section>
 
     <!-- 6. Pythagorean -->
     <section class="card">
       <h3>6. Pythagorean &amp; Area <span>a²+b²=c²</span></h3>
-      <div class="row"><input type="number" id="pyA" value="3" placeholder="a"><input type="number" id="pyB" value="4" placeholder="b"></div>
+      <div class="row"><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">a<input type="number" id="pyA" value="3" placeholder="a"></label><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">b<input type="number" id="pyB" value="4" placeholder="b"></label></div>
       <div class="out" id="pyOut"></div>
     </section>
 
@@ -91,7 +86,7 @@
     <!-- 8. Periodic Table Search -->
     <section class="card">
       <h3>8. Periodic Table Lookup <span>Chem</span></h3>
-      <input type="text" id="ptIn" placeholder="Symbol, name, or # (e.g. Au, Oxygen, 6)">
+      <label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Symbol, name, or # (e.g. Au, Oxygen, 6)<input type="text" id="ptIn" placeholder="Symbol, name, or # (e.g. Au, Oxygen, 6)"></label>
       <div class="out" id="ptOut">Type an element!</div>
     </section>
 
@@ -105,38 +100,44 @@
     <!-- 10. Projectile Motion -->
     <section class="card">
       <h3>10. Projectile Range Calc <span>Launch</span></h3>
-      <div class="row"><input type="number" id="prV" value="25" placeholder="m/s"><input type="number" id="prAng" value="45" placeholder="Angle °"></div>
+      <div class="row"><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">m/s<input type="number" id="prV" value="25" placeholder="m/s"></label><label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Angle °<input type="number" id="prAng" value="45" placeholder="Angle °"></label></div>
       <div class="out" id="prOut"></div>
     </section>
 
     <!-- 11. Prime Checker -->
     <section class="card">
       <h3>11. Prime &amp; Factor Lab <span>Math</span></h3>
-      <input type="text" inputmode="numeric" maxlength="200" id="pmIn" value="97" placeholder="Integer">
+      <label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Integer<input type="text" inputmode="numeric" maxlength="200" id="pmIn" value="97" placeholder="Integer"></label>
       <div class="out" id="pmOut"></div>
     </section>
 
     <!-- 12. Base Converter -->
     <section class="card">
       <h3>12. Number Base Converter <span>BIN/HEX</span></h3>
-      <input type="text" inputmode="numeric" maxlength="200" id="bsIn" value="255" placeholder="Decimal">
+      <label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Decimal<input type="text" inputmode="numeric" maxlength="200" id="bsIn" value="255" placeholder="Decimal"></label>
       <div class="out" id="bsOut" style="font-size:12px"></div>
     </section>
 
     <!-- 13. Stats Analyzer -->
     <section class="card">
       <h3>13. Quick Stats Analyzer <span>Data</span></h3>
-      <input type="text" id="stIn" value="4, 8, 15, 16, 23, 42" placeholder="Comma-separated numbers">
+      <label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Comma-separated numbers<input type="text" id="stIn" value="4, 8, 15, 16, 23, 42" placeholder="Comma-separated numbers"></label>
       <div class="out" id="stOut" style="font-size:12px"></div>
     </section>
 
     <!-- 14. Pendulum Period -->
     <section class="card">
       <h3>14. Pendulum Period Calc <span>T = 2π√(L/g)</span></h3>
-      <input type="number" id="pdL" value="1" step="0.1" placeholder="Length (m)">
+      <label style="display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:var(--muted)">Length (m)<input type="number" id="pdL" value="1" step="0.1" placeholder="Length (m)"></label>
       <div class="out" id="pdOut"></div>
     </section>
   </div>
+  <!-- 15. Live Solar System Canvas -->
+  <section class="card">
+    <h3>15. Live Solar System Simulator <span>Canvas</span></h3>
+    <canvas id="orbCanvas" width="900" height="210" style="width:100%;border-radius:12px;background:#050a14;border:1px solid var(--border)"></canvas>
+    <div class="row"><label class="muted">Speed <input id="orbSpeed" type="range" min="0" max="5" step="0.2" value="1.2" style="accent-color:var(--accent)"></label></div>
+  </section>
 </main>
 <script>
 (() => {
@@ -237,7 +238,7 @@
     if (!arr.length) { g('stOut').textContent = 'Enter numbers.'; return; }
     const sum = arr.reduce((a,b)=>a+b,0), mean = sum/arr.length;
     const med = arr.length%2 ? arr[arr.length>>1] : (arr[arr.length/2-1]+arr[arr.length/2])/2;
-    g('stOut').textContent = `Mean: ${mean.toFixed(precision)} · Med: ${med} · Min: ${arr[0]} · Max: ${arr[arr.length-1]} · Sum: ${sum.toFixed(precision)}`;
+    g('stOut').textContent = `Mean: ${mean.toFixed(precision)} · Med: ${fmt(med)} · Min: ${fmt(arr[0])} · Max: ${fmt(arr[arr.length-1])} · Sum: ${sum.toFixed(precision)}`;
   };
   g('stIn').oninput = uSt; uSt();
 

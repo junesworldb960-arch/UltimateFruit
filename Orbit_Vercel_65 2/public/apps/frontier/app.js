@@ -36,7 +36,7 @@ function renderMap(){const host=$('map'),adj=E.connected(colony);host.classList.
  const b=btn(terrainView?E.TERRAINS[c.terrain][1]:c.building==='hub'?'H':c.building?E.B[c.building].icon:E.TERRAINS[c.terrain][1],()=>{selected=i;renderMap();renderTile();notify('')},'tile'+(c.building?' occupied':'')+(c.building==='hub'?' hub':'')+(selected===i?' selected':'')+(!c.building&&E.near(i).some(j=>adj.has(j))?' connected-edge':''));
  b.dataset.terrain=c.terrain;b.setAttribute('aria-label','Row '+(Math.floor(i/E.W)+1)+', column '+(i%E.W+1)+', '+E.TERRAINS[c.terrain][0]+(c.building?', '+(c.building==='hub'?'Command hub':E.B[c.building].name)+' level '+c.level:', empty'));b.setAttribute('aria-pressed',String(selected===i));b.title=b.attrs?.['aria-label']||E.TERRAINS[c.terrain][0];
  if(c.building){b.append(node('span',c.level,'level'));if(!terrainView)b.append(node('span',E.TERRAINS[c.terrain][1],'terrain-label'))}return b}));
- text('mapCaption',E.W+' × '+E.H+' map · '+adj.size+' connected facilities');
+ text('mapCaption',E.W+' × '+E.H+' map · '+adj.size+' connected '+(adj.size===1?'facility':'facilities'));
 }
 function renderTile(){
  const c=colony.map[selected],q=E.projection(colony),name=c.building==='hub'?'Command hub':c.building?E.B[c.building].name:'Empty site';
@@ -55,7 +55,7 @@ function renderObjectives(){const goals=E.objective(colony),host=$('objectives')
  for(const g of goals){const row=node('div',undefined,'obj-row'),progress=node('progress');progress.max=g.target;progress.value=Math.min(g.value,g.target);progress.setAttribute('aria-label',g.label);row.append(node('span',(g.done?'✓ ':'')+g.label),node('strong',g.value+' / '+g.target),progress);host.append(row)}}
 function renderForecast(){const q=E.projection(colony),prod=$('production');prod.replaceChildren(...Object.entries(q.supply).map(([k,v])=>{const n=node('div');n.append(node('span',names[k]),node('b',signed(v),v<0?'neg':''));return n}));const d=node('div');d.append(node('span','Powered output'),node('b',Math.round(q.ratio*100)+'%',q.ratio<1?'neg':''));prod.append(d);
  $('weather').replaceChildren(...[0,1,2].map(i=>{const w=E.weather(colony,colony.turn+i),n=node('div',undefined,'weather-item');n.append(node('strong',i?'T+'+i:'Current'),node('span',w.name+' · '+w.desc));return n}));
- $('journal').replaceChildren(...colony.log.slice(0,22).map(e=>{const n=node('p');n.append(node('b','T'+e.turn),document.createTextNode(e.text));return n}));
+ $('journal').replaceChildren(...colony.log.slice(0,22).map(e=>{const n=node('p');n.append(node('b','T'+e.turn),document.createTextNode(' '+e.text));return n}));
 }
 function renderCommand(){
  const active=colony?.status==='active';$('noColony').hidden=!!colony;$('colonyArea').hidden=!colony;$('advance').disabled=!active;$('copyCode').disabled=$('copyLink').disabled=!colony;$('undo').disabled=!active||!undoStack.length;

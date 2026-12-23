@@ -807,3 +807,7 @@ th {
 /* Compact three-ability controls fit beside touch movement. */
 .ability-row{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:600px){.ability-row{gap:4px;max-width:calc(100vw - 140px)}.ability-btn{min-width:65px;padding:6px}.ability-btn b{font-size:12px}.ability-btn span{font-size:9px}.joystick{width:92px;height:92px}.joystick-knob{left:24px;top:24px}}
+
+#armorySearch{box-sizing:border-box;width:100%;max-width:32rem;background:#101b2b;color:#edf6ff;border:1px solid #50647c;border-radius:8px;padding:10px 12px;margin:8px 0 12px;font:inherit}#armorySearch::placeholder{color:#a8b8cc}#armorySearch:focus-visible{outline:2px solid #7ef2c8;outline-offset:2px}
+
+.sector-grid>article:last-child{grid-column:1/-1}@media(max-width:800px){.sector-grid>article:last-child{grid-column:auto}}

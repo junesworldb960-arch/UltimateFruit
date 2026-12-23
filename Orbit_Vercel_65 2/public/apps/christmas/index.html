@@ -162,6 +162,7 @@ h1{font:750 clamp(20px,3vw,30px)/1.15 Georgia,serif;margin:0;color:#fef08a}h1 sm
     document.getElementById('cdH').textContent = Math.floor((diff / 3600000) % 24);
     document.getElementById('cdM').textContent = Math.floor((diff / 60000) % 60);
     document.getElementById('cdS').textContent = Math.floor((diff / 1000) % 60);
+    for(const [id,unit] of [['cdD','Day'],['cdH','Hour'],['cdM','Minute'],['cdS','Second']]){const el=document.getElementById(id);el.nextElementSibling.textContent=unit+(el.textContent==='1'?'':'s')}
   }
   updateCountdown(); setInterval(updateCountdown, 1000);
 

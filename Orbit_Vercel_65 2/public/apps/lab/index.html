@@ -107,22 +107,31 @@
 
   // Safe lightweight Markdown preview
   const mdIn = document.getElementById('mdInput'), mdOut = document.getElementById('mdPreview'), mdStats = document.getElementById('mdStats');
-  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  function renderMd() {
-    const raw = mdIn.value;
-    try { window.OrbitStorage.setItem('orbit.lab.md.v1', raw); } catch {}
-    const words = raw.trim() ? raw.trim().split(/\s+/).length : 0;
-    mdStats.textContent = `${words} word${words === 1 ? '' : 's'} · ${raw.length} chars`;
-    let html = esc(raw)
-      .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
-      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n/g, '<br>');
-    mdOut.innerHTML = html;
+  function inline(text, parent) {
+    const parts=text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
+    for(const part of parts){if(!part)continue;let tag='',content=part;
+      if(part.startsWith('`')&&part.endsWith('`')){tag='code';content=part.slice(1,-1)}
+      else if(part.startsWith('**')&&part.endsWith('**')){tag='strong';content=part.slice(2,-2)}
+      else if(part.startsWith('*')&&part.endsWith('*')){tag='em';content=part.slice(1,-1)}
+      if(tag){const n=document.createElement(tag);n.textContent=content;parent.append(n)}else parent.append(document.createTextNode(content));
+    }
+  }
+  function renderMd(){
+    const raw=mdIn.value;
+    try{window.OrbitStorage.setItem('orbit.lab.md.v1',raw)}catch{}
+    mdOut.replaceChildren();let list=null,code=null;
+    for(const line of raw.split(/\r?\n/)){
+      if(/^\s*```/.test(line)){if(code){code=null}else{list=null;const pre=document.createElement('pre');code=document.createElement('code');pre.append(code);mdOut.append(pre)}continue}
+      if(code){code.append(document.createTextNode(line+'\n'));continue}
+      const m=line.match(/^\s*([-+*]|\d+\.)\s+(.+)$/);
+      if(m){const kind=/^\d/.test(m[1])?'ol':'ul';if(!list||list.localName!==kind){list=document.createElement(kind);mdOut.append(list)}const li=document.createElement('li');inline(m[2],li);list.append(li);continue}
+      list=null;if(!line.trim())continue;
+      const h=line.match(/^(#{1,6})\s+(.+)$/);const q=line.match(/^>\s?(.*)$/);
+      if(/^\s*(---|\*\*\*)\s*$/.test(line)){mdOut.append(document.createElement('hr'));continue}
+      const node=document.createElement(h?'h'+h[1].length:q?'blockquote':'p');inline(h?h[2]:q?q[1]:line,node);mdOut.append(node);
+    }
+    const words=(mdOut.innerText.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)||[]).length;
+    mdStats.textContent=`${words} word${words===1?'':'s'} · ${raw.length} chars`;
   }
   try { mdIn.value = window.OrbitStorage.getItem('orbit.lab.md.v1') || '# Orbit Notes\n\nWrite **bold**, *italic*, or `inline code` here.\n\n## Next Steps\n- Export as `.md` anytime'; } catch {}
   mdIn.addEventListener('input', renderMd); renderMd();

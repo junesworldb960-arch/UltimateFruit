@@ -42,7 +42,7 @@
 </header>
 <main>
   <div class="stats-bar">
-    <strong style="font-size:13.5px;color:#fff">🏆 Unified Pack Scoreboard (#15)</strong>
+    <strong style="font-size:13.5px;color:#fff">🏆 Unified Pack Scoreboard</strong>
     <div class="row">
       <span class="chip" id="sbTtt">TTT Wins: 0</span>
       <span class="chip" id="sbSnake">Snake Best: 0</span>
@@ -176,6 +176,7 @@
       <div id="ccSample" style="padding:8px 10px;border-radius:8px;text-align:center;font-weight:700">Sample Readable Text</div>
       <div class="out" id="ccOut"></div>
     </section>
+<section class="card"><h3>15. Number Trail <span>New game</span></h3><p class="muted">Find the numbers in ascending order. Choose a larger board for a more challenging time trial.</p><label for="trailSize">Board size</label><select id="trailSize"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select><button type="button" class="btn primary" id="trailStart">Start</button><div id="trailPad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0"></div><div class="out" role="status" aria-live="polite" id="trailStatus">Press Start to play</div><p class="muted" id="trailRecord"></p></section>
   </div>
 </main>
 <script>
@@ -284,7 +285,7 @@
   document.getElementById('mmIn').oninput = () => { if (mmLeft > 0 && Number(document.getElementById('mmIn').value) === mmAns) { mmScore++; document.getElementById('mmOut').textContent = `Score: ${mmScore}`; newMm(); } };
 
   // 6. Typing Test
-  const T_SENTS = ['Orbit Plus keeps every game right in your browser.','Fast fingers beat slow clocks every single day.','Build cool pixel art and beats inside Orbit Studio.'];
+  const T_SENTS = ['Nexus Orbit keeps every game right in your browser.','Fast fingers beat slow clocks every single day.','Build cool pixel art and beats inside Orbit Studio.'];
   let tpStart = 0, tpTarget = '';
   const newTp = () => { tpTarget = T_SENTS[Math.floor(Math.random()*T_SENTS.length)]; tpStart = 0; document.getElementById('tpText').textContent = tpTarget; document.getElementById('tpIn').value = ''; document.getElementById('tpMsg').textContent = ''; };
   document.getElementById('tpNew').onclick = newTp; newTp();
@@ -392,5 +393,12 @@
   document.getElementById('ccFg').oninput = updCc; document.getElementById('ccBg').oninput = updCc; updCc();
 })();
 </script>
-</body>
+<script>(()=>{
+const size=document.getElementById('trailSize'),pad=document.getElementById('trailPad'),status=document.getElementById('trailStatus'),record=document.getElementById('trailRecord'),start=document.getElementById('trailStart');
+let best={};try{best=JSON.parse(window.OrbitStorage.getItem('orbit.g2.trail.best.v1')||'{}')}catch{}
+let next=1,begin=0,active=false,mistakes=0;
+const showBest=()=>record.textContent='Best clean time: '+(best[size.value]?(best[size.value]/1000).toFixed(2)+' s':'not set');
+showBest();size.onchange=()=>{active=false;pad.replaceChildren();status.textContent='Press Start to play';showBest()};
+start.onclick=()=>{const n=Number(size.value),numbers=Array.from({length:n*n},(_,i)=>i+1);for(let i=numbers.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[numbers[i],numbers[j]]=[numbers[j],numbers[i]]}pad.replaceChildren();pad.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';next=1;mistakes=0;active=true;begin=performance.now();status.textContent='Find 1';for(const v of numbers){const b=document.createElement('button');b.className='btn';b.textContent=v;pad.append(b);b.onclick=()=>{if(!active)return;if(v!==next){mistakes++;status.textContent='Find '+next+' · '+mistakes+' mistakes';return}b.disabled=true;b.style.opacity='.35';next++;if(next<=numbers.length){status.textContent='Find '+next+' · '+mistakes+' mistakes';return}active=false;const ms=Math.round(performance.now()-begin);status.textContent='Finished in '+(ms/1000).toFixed(2)+' s · '+mistakes+' mistakes';if(!mistakes&&(!best[n]||ms<best[n])){best[n]=ms;try{window.OrbitStorage.setItem('orbit.g2.trail.best.v1',JSON.stringify(best))}catch{}showBest()}window.OrbitSFX?.play('win')}}};
+})();</script></body>
 </html>

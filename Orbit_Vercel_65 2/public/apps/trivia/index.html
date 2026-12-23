@@ -77,7 +77,7 @@
   <section class="panel" id="tab-trivia">
     <div class="q-meta"><span id="trCat">Ready</span><span id="trTimer">15s</span></div>
     <div class="bar"><i id="trBar"></i></div>
-    <div class="q-text" id="trQ">Press Start Trivia Blitz to test your speed across science, space, history, tech &amp; geography.</div>
+    <div class="q-text" id="trQ">Press “Start Trivia Blitz” to test your speed across science, space, history, tech &amp; geography.</div>
     <div class="choices" id="trChoices"></div>
     <div class="status" id="trStatus"></div>
     <div class="row">
@@ -192,7 +192,7 @@ function nextTrivia(){
     clearInterval(trTimer);
     $('trQ').textContent='Round complete! Score: '+trScore;
     $('trChoices').replaceChildren();
-    $('trStatus').textContent='Awesome run! Hit Start Trivia Blitz to play again.';
+    $('trStatus').textContent='Awesome run! Press “Start Trivia Blitz” to play again.';
     $('trStatus').className='status';
     if(trScore>trBest){trBest=trScore;try{window.OrbitStorage.setItem(key('trBest'),String(trBest))}catch{}$('trBest').textContent='Best: '+trBest;}
     addXP(25,'Trivia Round');

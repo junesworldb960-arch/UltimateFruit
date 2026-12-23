@@ -53,7 +53,7 @@
 <main>
   <!-- 15. Unified Scoreboard -->
   <div class="stats-bar">
-    <strong style="font-size:13.5px;color:#fff">🏆 Unified Arcade Scoreboard (#15)</strong>
+    <strong style="font-size:13.5px;color:#fff">🏆 Unified Arcade Scoreboard</strong>
     <div class="row">
       <span class="stat-chip" id="sbDash">Dash Best: 0</span>
       <span class="stat-chip" id="sbWhack">Elf Whack Best: 0</span>
@@ -177,6 +177,7 @@
       <div class="row" id="palBtns"></div>
       <div class="out" id="palOut">Pick a festive color to copy its hex!</div>
     </section>
+<section class="card"><h3>15. Snowflake Pattern Match <span>New game</span></h3><p class="muted">Remember the sequence of snowflake colors, then repeat it. Each completed round adds a new color.</p><button type="button" class="btn primary" id="flakeStart">Start</button><div id="flakePad" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0"></div><div class="out" role="status" aria-live="polite" id="flakeStatus">Press Start to play</div><p class="muted" id="flakeRecord"></p></section>
   </div>
 </main>
 <script>
@@ -441,7 +442,7 @@
   const updCk = () => {
     const c = Number(document.getElementById('ckRange').value), f = c / 12;
     document.getElementById('ckCount').textContent = `${c} cookies`;
-    document.getElementById('ckOut').innerHTML = `Flour: <b>${(1.5*f).toFixed(2)} cups</b> · Sugar: <b>${(0.75*f).toFixed(2)} cups</b><br>Butter: <b>${(0.5*f).toFixed(2)} cups</b> · Chips: <b>${(1*f).toFixed(1)} cups</b>`;
+    document.getElementById('ckOut').innerHTML = `Flour: <b>${(1.5*f).toFixed(2)} cups</b> · Sugar: <b>${(0.75*f).toFixed(2)} cups</b><br>Butter: <b>${(0.5*f).toFixed(2)} cups</b> · Chips: <b>${(1*f).toFixed(2)} cups</b>`;
   };
   document.getElementById('ckRange').oninput = updCk; updCk();
 
@@ -480,5 +481,18 @@
   });
 })();
 </script>
-</body>
+<script>(()=>{
+let sequence=[],index=0,round=0,playing=false,timers=[];
+const colors=['Mint','Gold','Ruby','Ice'],tones=['#4ade80','#facc15','#fb7185','#60a5fa'];
+const pad=document.getElementById('flakePad'),status=document.getElementById('flakeStatus'),start=document.getElementById('flakeStart'),record=document.getElementById('flakeRecord');
+let best=0;try{best=Number(window.OrbitStorage.getItem('orbit.a2.flake.best.v1'))||0}catch{}
+const showBest=()=>record.textContent='Best completed round: '+best;
+showBest();
+const buttons=colors.map((name,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=name;b.style.borderColor=tones[i];b.disabled=true;pad.append(b);b.onclick=()=>choose(i);return b});
+function enabled(v){buttons.forEach(b=>b.disabled=!v)}
+function clearTimers(){timers.forEach(clearTimeout);timers=[];buttons.forEach(b=>{b.style.background='';b.style.color=''});}
+function next(){clearTimers();enabled(false);playing=false;index=0;sequence.push(Math.floor(Math.random()*4));round=sequence.length;start.textContent='Restart';status.textContent='Watch round '+round;const ms=Math.max(520,900-round*20);sequence.forEach((n,i)=>{timers.push(setTimeout(()=>{buttons[n].style.background=tones[n];buttons[n].style.color='#09111f';status.textContent='Watch: '+colors[n];window.OrbitSFX?.play('click')},i*ms));timers.push(setTimeout(()=>{buttons[n].style.background='';buttons[n].style.color=''},i*ms+ms*.57))});timers.push(setTimeout(()=>{playing=true;enabled(true);status.textContent='Repeat '+round+' color'+(round===1?'':'s')},sequence.length*ms))}
+function choose(i){if(!playing)return;if(sequence[index]!==i){playing=false;enabled(false);status.textContent='Sequence missed. You completed '+(round-1)+' rounds.';start.textContent='Play again';return}index++;status.textContent=index+' / '+round+' correct';if(index===round){playing=false;enabled(false);if(round>best){best=round;try{window.OrbitStorage.setItem('orbit.a2.flake.best.v1',String(best))}catch{}showBest()}window.OrbitSFX?.play('score');status.textContent='Round '+round+' complete!';timers.push(setTimeout(next,850))}}
+start.onclick=()=>{clearTimers();sequence=[];index=0;next()};
+})();</script></body>
 </html>

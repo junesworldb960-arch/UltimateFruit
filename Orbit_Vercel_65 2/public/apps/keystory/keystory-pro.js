@@ -18,7 +18,7 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    #kpBtn{position:fixed;left:12px;bottom:12px;z-index:2147482000;background:#142420;color:#81ffda;border:1px solid #4fb39b;border-radius:10px;padding:7px 12px;font:700 12px system-ui;cursor:pointer;box-shadow:0 4px 14px #0006;display:flex;align-items:center;gap:6px}
+    #kpBtn{position:static;flex:0 0 auto;margin:4px 6px;background:#142420;color:#81ffda;border:1px solid #4fb39b;border-radius:10px;padding:7px 12px;font:700 12px system-ui;cursor:pointer;box-shadow:0 4px 14px #0006;display:flex;align-items:center;gap:6px}
     #kpBtn:hover{background:#1f3b34}
     #kpPanel{position:fixed;left:12px;bottom:52px;z-index:2147482500;width:min(430px,calc(100vw - 24px));max-height:min(78vh,560px);overflow-y:auto;background:rgba(10,18,22,.97);color:#edf8f6;border:1px solid #4fb39b;border-radius:14px;padding:14px;font:13px/1.45 system-ui;box-shadow:0 18px 48px #000c;display:none}
     #kpPanel.open{display:block}
@@ -38,7 +38,9 @@
   const tint = document.createElement('div'); tint.id = 'kpTint'; document.body.appendChild(tint);
   const btn = document.createElement('button'); btn.id = 'kpBtn'; btn.innerHTML = '⌨ <span>Typing Pro</span>';
   btn.title = 'KeyStory Pro Lab (Ctrl+K)';
-  document.body.appendChild(btn);
+  function placeButton(){const host=document.querySelector('.top-actions,.header-actions,header');if(host&&!btn.isConnected)host.append(btn)}
+  placeButton();if(!btn.isConnected)requestAnimationFrame(placeButton);
+  if(!btn.isConnected){const observer=new MutationObserver(()=>{placeButton();if(btn.isConnected)observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),5000)}
 
   let ac = null;
   function keySound(){

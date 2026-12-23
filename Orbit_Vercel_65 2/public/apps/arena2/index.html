@@ -204,7 +204,7 @@ function snDraw(){
   if(gold){snC.shadowColor='#ffd166';snC.fillStyle='#ffd166';snC.beginPath();snC.arc(gold.x*SN+10,gold.y*SN+10,8,0,Math.PI*2);snC.fill();}
   snake.forEach((s,i)=>{snC.shadowColor='#7ef2c8';snC.shadowBlur=i===0?12:0;snC.fillStyle=i===0?'#a8ffdf':`hsl(${160+i*4},85%,${Math.max(38,60-i)}%)`;snC.fillRect(s.x*SN+2,s.y*SN+2,SN-4,SN-4);});
   snC.shadowBlur=0;
-  if(!snOn)overlay(snC,400,400,snOver?'GAME OVER':'NEON SNAKE',snOver?`Score ${snScore} · Click Start`:'Press Start to play');
+  if(!snOn){snC.fillStyle='#081020';snC.fillRect(0,146,400,108);overlay(snC,400,400,snOver?'GAME OVER':'NEON SNAKE',snOver?`Score ${snScore} · Click Start`:'Press Start to play');}
   $('snInfo').textContent=`Score: ${snScore} · Best: ${snBest}`;
 }
 $('snStart').onclick=snStart;snCv.onclick=()=>{if(!snOn)snStart();};
@@ -359,7 +359,7 @@ function mmDraw(){
   $('mmGrid').innerHTML='';
   mmCards.forEach((k,i)=>{
     const d=document.createElement('div');d.className='mcard'+(k.up?' up':'')+(k.done?' done':'');
-    d.textContent=k.up||k.done?k.e:'✦';
+    d.textContent=k.up||k.done?k.e:'★';
     d.onclick=()=>{
       if(mmLock||k.up||k.done)return;k.up=true;mmFlip.push(i);sfx('click');mmDraw();
       if(mmFlip.length===2){

@@ -284,7 +284,7 @@ function renderHome() {
       <h2>Sectors</h2>
       <p>Select your drop zone before deploying.</p>
     </div>
-    <div class="card-grid">
+    <div class="card-grid sector-grid">
       ${SECTORS.map(
         (sec) => `
         <article class="panel ${config.sector === sec.id ? "selected" : ""}">
