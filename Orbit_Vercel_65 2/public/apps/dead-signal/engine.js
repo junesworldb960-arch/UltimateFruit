@@ -128,14 +128,15 @@ export class GameEngine {
   upgrade(id) {
     return this.upgrades[id] || 0;
   }
-  dashMax() {
+  power(id){return this.config.sandbox===true&&this.weapon.ownerOnly===true&&this.config[id]===true}
+  dashMax() {if(this.power("turbo"))return .4;
     return 3.5 * Math.pow(0.8, this.upgrade("dash"));
   }
-  novaMax() {
+  novaMax() {if(this.power("turbo"))return 1.5;
     return 14 * Math.pow(0.85, this.upgrade("shockwave"));
   }
 
-  regenMax(){return 25*Math.pow(.84,this.upgrade("regen"))}
+  regenMax(){if(this.power("turbo"))return 4;return 25*Math.pow(.84,this.upgrade("regen"))}
   regenerate(){
     const p=this.player;if(this.status!=="running"||p.regenCooldown>0||p.hp>=p.maxHp)return;
     p.regenTime=4;p.regenCooldown=this.regenMax();
@@ -265,8 +266,8 @@ export class GameEngine {
   pulse() {
     if (this.status !== "running" || this.player.novaCooldown > 0) return;
     const p = this.player;
-    const radius = 250 + this.upgrade("shockwave") * 25;
-    const damage = 75 * (1 + this.upgrade("shockwave") * 0.4);
+    const radius = this.power("nova")?3200:250 + this.upgrade("shockwave") * 25;
+    const damage = this.power("nova")?999999:75 * (1 + this.upgrade("shockwave") * 0.4);
     this.rings.push({
       x: p.x,
       y: p.y,
@@ -515,7 +516,7 @@ export class GameEngine {
   shoot() {
     const p = this.player;
     const w = this.weapon;
-    if(w.global){for(const enemy of [...this.enemies])if(!enemy.dead)this.damageEnemy(enemy,w.damage,false);this.shotTimer=w.interval;this.audio.shoot(true);return;}
+    if(w.global){for(const enemy of [...this.enemies])if(!enemy.dead)this.damageEnemy(enemy,w.damage,false);this.shotTimer=w.interval/(this.power("rapid")?2:1);this.audio.shoot(true);return;}
     const count = Math.min(12,w.pellets + this.upgrade("multishot"));
     const spread = w.spread + this.upgrade("multishot") * 0.1;
     for (let i = 0; i < count; i++) {
@@ -547,7 +548,7 @@ export class GameEngine {
         explosive: w.id === "nova" || !!w.explosive,
       });
     }
-    this.shotTimer = Math.max(.055,w.interval * Math.pow(0.85, this.upgrade("firerate")));
+    this.shotTimer = Math.max(.035,w.interval/(this.power("rapid")?2:1) * Math.pow(0.85, this.upgrade("firerate")));
     this.audio.shoot(
       w.id === "nova" || w.id === "scatter" || w.id === "longshot",
     );
@@ -1001,6 +1002,7 @@ export class GameEngine {
   }
 
   hurtPlayer(damage) {
+    if(this.power("shield"))return;
     if (this.status !== "running" || this.player.invincible > 0) return;
     const actual = damage * Math.pow(0.88, this.upgrade("armor"));
     this.player.hp = Math.max(0, this.player.hp - actual);
@@ -1009,13 +1011,14 @@ export class GameEngine {
     this.flash = 0.12;
     this.audio.hurt();
     this.particleBurst(this.player.x, this.player.y, "#e88a75", 13, 160);
-    if (this.player.hp <= 0) this.finish(false);
+    if(this.player.hp<=0&&this.power("revive")&&!this.revived){this.revived=true;this.player.hp=this.player.maxHp;this.player.invincible=4;this.announcement="SECOND LIFE · RESTORED";this.announcementTimer=3}
+    else if (this.player.hp <= 0) this.finish(false);
     this.emit();
   }
 
   updatePickups(dt) {
     const p = this.player;
-    const range = 100 * (1 + this.upgrade("magnet") * 0.7);
+    const range = this.power("magnet")?3200:100 * (1 + this.upgrade("magnet") * 0.7);
     this.pickups = this.pickups.filter((pickup) => {
       pickup.phase += dt * 3;
       const distance = dist(pickup, p);

@@ -5,7 +5,7 @@ import {
   DIFFICULTIES,
   ENEMIES,
   SECTORS,
-  WEAPONS, OWNER_WEAPONS, ALL_WEAPONS, RUN_LENGTHS, MILESTONES, settleCredits,
+  WEAPONS, OWNER_WEAPONS, ALL_WEAPONS, RUN_LENGTHS, MILESTONES, fieldPay, settleCredits,
   MAX_WAVES,
   UPGRADES,
   formatTime,
@@ -127,18 +127,28 @@ function diffById(id) {
 
 function onRunEnd(record) {
   record.credits=0;
-  if(record.sandbox||weaponById(record.weapon).ownerOnly){record.rewardNote="Owner sandbox: no progression, credits, XP or rankings.";gameResult=record;return;}
+  const ownerRun=record.sandbox||weaponById(record.weapon).ownerOnly;
+  if(ownerRun){
+    save=loadSave();
+    const pay=fieldPay(record,save.fieldLedger,ownerVerified);
+    record.credits=pay.credits;
+    record.rewardNote=pay.reason+" Owner run · unranked, no XP.";
+    if(pay.credits){save={...save,credits:save.credits+pay.credits,fieldLedger:pay.book};persistSave()}
+    gameResult=record;return;
+  }
   // Refresh the persisted profile before crediting; the milestone ledger is independent of the 100-record display limit.
   save=loadSave();
   if (!save.records.some(r=>r.id===record.id)) {
     const reward=settleCredits(record,save.claimedMilestones);
-    record.credits=reward.credits;
-    record.rewardNote=record.abandoned?"Abandoned runs earn no credits.":record.credits?"New field milestones secured.":"No new eligible milestones. Clear new milestones in another sector or difficulty.";
+    const pay=fieldPay(record,save.fieldLedger);
+    record.credits=reward.credits+pay.credits;
+    save.fieldLedger=pay.book;
+    record.rewardNote=pay.reason+(reward.credits?" First clear +"+reward.credits+" CR.":"");
     save={...save,claimedMilestones:reward.claimed,credits:save.credits+record.credits,totalKills:save.totalKills+record.kills,totalTime:save.totalTime+record.time,totalRuns:save.totalRuns+1,victories:save.victories+(record.victory?1:0),bestWave:Math.max(save.bestWave,record.clearedWaves||0),bestScore:record.abandoned?save.bestScore:Math.max(save.bestScore,record.score),records:[record,...save.records].slice(0,100)};
     persistSave();
     try {
       if(!record.abandoned&&record.clearedWaves>=3&&record.kills>=12)window.NexusAccount?.best?.("deadsignal_run",Math.max(1,Math.min(100000000,Math.round(record.score))));
-      if(record.credits>0)window.NexusAccount?.awardXP?.(Math.min(300,Math.ceil(record.credits/20)),"Dead Signal first-clear milestones");
+      if(reward.credits>0)window.NexusAccount?.awardXP?.(Math.min(300,Math.ceil(reward.credits/20)),"Dead Signal first-clear milestones");
     }catch{}
   }
   gameResult=record;
@@ -245,14 +255,14 @@ function renderHome() {
       <div>
         <div class="eyebrow">SCI-FI SURVIVAL ROGUELITE // LIVE BUILD</div>
         <h1>DEAD SIGNAL<span class="brand-dot">.</span></h1>
-        <p>Survive up to ${MAX_WAVES} escalating waves across ${SECTORS.length} hostile sectors. Choose a 10-wave strike, 20-wave operation or 40-wave siege. Earn credits once per new sector and difficulty milestone.</p>
+        <p>Survive up to ${MAX_WAVES} escalating waves across ${SECTORS.length} hostile sectors. Choose a 10-wave strike, 20-wave operation or 40-wave siege. Earn field pay after 30 seconds and 10 kills, plus first-clear bonuses.</p>
         <div class="btn-row">
           <button type="button" class="btn-primary" data-modal="loadout">DEPLOY →</button>
           <button type="button" class="btn-secondary" data-nav="armory">ARMORY</button>
           <button type="button" class="btn-secondary" data-modal="howto">CONTROLS</button>
         </div>
       </div>
-      <div class="hero-card">${ownerVerified?`<p class="ds-sandbox">OWNER SANDBOX · no credits, XP or ranked records</p>`:""}
+      <div class="hero-card">${ownerVerified?`<p class="ds-sandbox">OWNER MODE · field credits enabled · unranked</p>`:""}
         <h3>CURRENT LOADOUT</h3>
         <div class="kv-grid">
           <div class="kv-row"><span>WEAPON</span><strong>${esc(w.name)} (${esc(w.designation)})</strong></div>
@@ -266,7 +276,7 @@ function renderHome() {
 
     <div class="section-head">
       <h2>Sectors</h2>
-      <p>Select your drop zone. First-clear milestone rewards are shared across mission lengths; repeat clears earn no credits.</p>
+      <p>Select your drop zone. First-clear milestone rewards are shared across mission lengths; repeat clears still earn capped field pay.</p>
     </div>
     <div class="card-grid sector-grid">
       ${SECTORS.map(
@@ -431,6 +441,7 @@ function renderModal() {
             <h2>Deploy Loadout</h2>
             <button type="button" class="icon-btn" data-action="close-modal">ESC</button>
           </div>
+          ${ownerVerified?`<div class="eyebrow">OWNER POWERS · STACK ANY COMBINATION</div><div class="option-row">${Object.entries({shield:"Invincible",turbo:"Fast abilities",magnet:"Arena magnet",nova:"Map-wide pulse",revive:"Second life",rapid:"Double fire rate"}).map(([id,name])=>`<button class="option-btn ${config[id]?"active":""}" aria-pressed="${!!config[id]}" data-power="${id}">${name} · ${config[id]?"ON":"OFF"}</button>`).join("")}</div><p>30 seconds + 10 kills unlock field pay. Up to 6,000 CR per UTC day. Abandoning forfeits rewards.</p>`:""}
           <div class="eyebrow">WEAPON</div>
           <div class="option-row">
             ${visibleWeapons().map((w) => {
@@ -441,7 +452,7 @@ function renderModal() {
               </button>`;
             }).join("")}
           </div>
-          <div class="eyebrow">MISSION LENGTH</div><div class="option-row">${RUN_LENGTHS.map(n=>`<button type="button" class="option-btn ${config.runLength===n?"active":""}" data-pick-length="${n}"><strong>${n} WAVES</strong><small>${n===10?"Strike":n===20?"Operation":"Siege"}</small></button>`).join("")}</div><p class="ds-policy">First-clear credits: waves ${MILESTONES.join(", ")}. No abandon payout. Minimum combat and time required. ${config.sandbox?"Sandbox: all progress disabled.":""}</p><div class="eyebrow">SECTOR</div>
+          <div class="eyebrow">MISSION LENGTH</div><div class="option-row">${RUN_LENGTHS.map(n=>`<button type="button" class="option-btn ${config.runLength===n?"active":""}" data-pick-length="${n}"><strong>${n} WAVES</strong><small>${n===10?"Strike":n===20?"Operation":"Siege"}</small></button>`).join("")}</div><p class="ds-policy">First-clear credits: waves ${MILESTONES.join(", ")}. No abandon payout. Minimum combat and time required. ${config.sandbox?"Owner field pay only · no XP or rankings.":""}</p><div class="eyebrow">SECTOR</div>
           <div class="option-row">
             ${SECTORS.map(
               (s) => `<button type="button" class="option-btn ${config.sector === s.id ? "active" : ""}" data-pick-sector="${esc(s.id)}">
@@ -596,7 +607,7 @@ function renderGame() {
   let lastChoiceKey = "";
 
   const updateHud = (snap) => {
-    hpLabel.textContent = `HP ${Math.ceil(snap.hp)} / ${Math.ceil(snap.maxHp)}`;
+    hpLabel.textContent = `${config.sandbox&&config.shield?"INVINCIBLE · ":""}HP ${Math.ceil(snap.hp)} / ${Math.ceil(snap.maxHp)}`;
     hpBar.style.width = `${Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100))}%`;
     xpLabel.textContent = `LVL ${snap.level} · XP ${Math.floor(snap.xp)} / ${snap.xpNeed}`;
     xpBar.style.width = `${Math.max(0, Math.min(100, (snap.xp / snap.xpNeed) * 100))}%`;
@@ -685,7 +696,7 @@ function renderGame() {
               <div class="stat-box"><span>KILLS</span><b>${rec.kills}</b></div>
               <div class="stat-box"><span>TIME</span><b>${formatTime(rec.time)}</b></div>
             </div>
-            <div class="btn-row">
+            <p>Balance · ${save.credits.toLocaleString()} CR</p>${ownerVerified?'<a href="./#armory">Spend credits in the regular armory →</a>':""}<div class="btn-row">
               <button type="button" class="btn-primary" id="ovReplay">DEPLOY AGAIN</button>
               <button type="button" class="btn-secondary" id="ovMenu">COMMAND CENTER</button>
             </div>
@@ -791,6 +802,7 @@ root.addEventListener("click", (e) => {
     render();
     return;
   }
+  const power=target.closest("[data-power]");if(power&&ownerVerified){const id=power.dataset.power;config[id]=!config[id];render();return}
   const pickLength=target.closest("[data-pick-length]");if(pickLength){const n=Number(pickLength.dataset.pickLength);if(RUN_LENGTHS.includes(n)){config={...config,runLength:n};persistConfig();render()}return;}
   const pickS = target.closest("[data-pick-sector]");
   if (pickS) {
@@ -876,5 +888,5 @@ window.nexusOnProfileOpen=()=>engine?.pause();
 window.nexusBeforeAccountSwitch=()=>{if(engine&&["running","paused","upgrade"].includes(engine.status))throw Error("Finish or abandon and save this run before switching profiles.");};
 if(ownerWeapon){
   root.textContent="Verifying owner sandbox access…";
-  verifyOwner().then(ok=>{ownerVerified=ok;if(ok){config={...config,weapon:ownerWeapon.id,sandbox:true,runLength:40};page="play";modal="loadout";}else showToast("Owner-only weapons require the verified Google owner account.");render()});
+  verifyOwner().then(ok=>{ownerVerified=ok;if(ok){config={...config,weapon:ownerWeapon.id,sandbox:true,runLength:40,revive:true,turbo:true};page="play";modal="loadout";}else showToast("Owner-only weapons require the verified Google owner account.");render()});
 }else render();
