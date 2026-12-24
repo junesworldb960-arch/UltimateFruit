@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /owner
+Sitemap: https://nexus-4643.onrender.com/sitemap.xml

@@ -32,6 +32,7 @@ const types = {
   '.wav': 'audio/wav',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
+  '.xml': 'application/xml; charset=utf-8',
   '.txt': 'text/plain'
 };
 
@@ -98,6 +99,12 @@ http.createServer(async (req, res) => {
 
     if (url.origin !== new URL(origin).origin) {
       res.writeHead(400);
+      return res.end();
+    }
+
+    if (['GET','HEAD'].includes(req.method) && url.pathname.endsWith('/index.html') && !url.pathname.startsWith('/api/')) {
+      url.pathname = url.pathname.slice(0,-10);
+      res.writeHead(308,{Location:url.pathname.replace(/^\/+/, '/') + url.search});
       return res.end();
     }
 
