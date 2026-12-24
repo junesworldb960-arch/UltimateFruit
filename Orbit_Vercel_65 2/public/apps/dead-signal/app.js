@@ -5,7 +5,7 @@ import {
   DIFFICULTIES,
   ENEMIES,
   SECTORS,
-  WEAPONS,
+  WEAPONS, OWNER_WEAPONS, ALL_WEAPONS, RUN_LENGTHS, MILESTONES, settleCredits,
   MAX_WAVES,
   UPGRADES,
   formatTime,
@@ -42,7 +42,7 @@ function readConfig(save) {
       SECTORS.some((s) => s.id === c.sector) &&
       DIFFICULTIES.some((d) => d.id === c.difficulty)
     ) {
-      return c;
+      return {...DEFAULT_CONFIG,...c,runLength:RUN_LENGTHS.includes(c.runLength)?c.runLength:20,sandbox:false};
     }
   } catch {
     /* Optional persistence */
@@ -52,6 +52,11 @@ function readConfig(save) {
 
 let save = loadSave();
 let config = readConfig(save);
+const ownerRequest=new URLSearchParams(location.search).get('ownerWeapon');
+let ownerVerified=false, deploying=false;
+const ownerWeapon=OWNER_WEAPONS.find(w=>w.id===ownerRequest);
+function visibleWeapons(){return ownerVerified?OWNER_WEAPONS:WEAPONS}
+async function verifyOwner(){try{const account=window.NexusAccount;if(account?.identity?.kind!=='cloud')return false;const id=account.identity.id;const result=await account.api('owner/access','GET',undefined,true);return !!result.owner&&account.identity.id===id&&account.identity.kind==='cloud'}catch{return false}}
 let page = getPage();
 let modal = null;
 let engine = null;
@@ -79,7 +84,7 @@ function persistSave() {
 }
 
 function persistConfig() {
-  writeStore(loadoutKey(), JSON.stringify(config));
+  if(!config.sandbox)writeStore(loadoutKey(), JSON.stringify(config));
 }
 
 function showToast(msg) {
@@ -111,7 +116,7 @@ function navigate(next) {
 }
 
 function weaponById(id) {
-  return WEAPONS.find((w) => w.id === id) || WEAPONS[0];
+  return ALL_WEAPONS.find((w) => w.id === id) || WEAPONS[0];
 }
 function sectorById(id) {
   return SECTORS.find((s) => s.id === id) || SECTORS[0];
@@ -121,57 +126,34 @@ function diffById(id) {
 }
 
 function onRunEnd(record) {
-  if (!save.records.some((r) => r.id === record.id)) {
-    save = {
-      ...save,
-      credits: save.credits + record.credits,
-      totalKills: save.totalKills + record.kills,
-      totalTime: save.totalTime + record.time,
-      totalRuns: save.totalRuns + 1,
-      victories: save.victories + (record.victory ? 1 : 0),
-      bestWave: Math.max(save.bestWave, record.wave),
-      bestScore: Math.max(save.bestScore, record.score),
-      records: [record, ...save.records].slice(0, 100),
-    };
+  record.credits=0;
+  if(record.sandbox||weaponById(record.weapon).ownerOnly){record.rewardNote="Owner sandbox: no progression, credits, XP or rankings.";gameResult=record;return;}
+  // Refresh the persisted profile before crediting; the milestone ledger is independent of the 100-record display limit.
+  save=loadSave();
+  if (!save.records.some(r=>r.id===record.id)) {
+    const reward=settleCredits(record,save.claimedMilestones);
+    record.credits=reward.credits;
+    record.rewardNote=record.abandoned?"Abandoned runs earn no credits.":record.credits?"New field milestones secured.":"No new eligible milestones. Clear new milestones in another sector or difficulty.";
+    save={...save,claimedMilestones:reward.claimed,credits:save.credits+record.credits,totalKills:save.totalKills+record.kills,totalTime:save.totalTime+record.time,totalRuns:save.totalRuns+1,victories:save.victories+(record.victory?1:0),bestWave:Math.max(save.bestWave,record.clearedWaves||0),bestScore:record.abandoned?save.bestScore:Math.max(save.bestScore,record.score),records:[record,...save.records].slice(0,100)};
     persistSave();
     try {
-      const scoreVal = Math.max(1, Math.min(100000000, Math.round(record.score)));
-      window.NexusAccount?.best?.("deadsignal_run", scoreVal);
-      if (record.victory) {
-        window.NexusAccount?.awardXP?.(120, "Dead Signal extraction");
-      } else if (record.wave >= 5) {
-        window.NexusAccount?.awardXP?.(40, "Dead Signal wave " + record.wave);
-      }
-    } catch {
-      /* Orbit hooks optional */
-    }
+      if(!record.abandoned&&record.clearedWaves>=3&&record.kills>=12)window.NexusAccount?.best?.("deadsignal_run",Math.max(1,Math.min(100000000,Math.round(record.score))));
+      if(record.credits>0)window.NexusAccount?.awardXP?.(Math.min(300,Math.ceil(record.credits/20)),"Dead Signal first-clear milestones");
+    }catch{}
   }
-  gameResult = record;
+  gameResult=record;
 }
-
 function unlockOrEquip(id) {
-  const w = weaponById(id);
-  if (save.unlockedWeapons.includes(id)) {
-    config = { ...config, weapon: id };
-    persistConfig();
-    showToast(`${w.name} EQUIPPED.`);
-    render();
-    return;
-  }
-  if (save.credits < w.cost) {
-    showToast(`NEED ${w.cost - save.credits} MORE FIELD CREDITS.`);
-    return;
-  }
-  save = {
-    ...save,
-    credits: save.credits - w.cost,
-    unlockedWeapons: [...save.unlockedWeapons, id],
-  };
-  config = { ...config, weapon: id };
-  persistSave();
-  persistConfig();
-  showToast(`${w.name} UNLOCKED & EQUIPPED.`);
-  render();
+  const w=ALL_WEAPONS.find(w=>w.id===id);
+  if(!w)return;
+  if(w.ownerOnly){if(!ownerVerified)return;config={...config,weapon:id,sandbox:true};render();return}
+  if(ownerVerified)return;
+  save=loadSave();
+  if(save.unlockedWeapons.includes(id)){config={...config,weapon:id};persistConfig();render();return}
+  if((w.minWave||0)>save.bestWave){showToast("CLEAR WAVE "+w.minWave+" FIRST.");return}
+  if(save.credits<w.cost){showToast("NEED "+(w.cost-save.credits)+" MORE FIELD CREDITS.");return}
+  save={...save,credits:save.credits-w.cost,unlockedWeapons:[...save.unlockedWeapons,id]};
+  config={...config,weapon:id};persistSave();persistConfig();showToast(w.name+" UNLOCKED & EQUIPPED.");render();
 }
 
 function exportSave() {
@@ -188,8 +170,10 @@ function exportSave() {
   showToast("FIELD RECORDS EXPORTED.");
 }
 
-function startRun() {
-  if (!save.unlockedWeapons.includes(config.weapon)) return;
+async function startRun() {
+  if(deploying)return;
+  if(config.sandbox||weaponById(config.weapon).ownerOnly){deploying=true;const ok=await verifyOwner();deploying=false;if(!ok){ownerVerified=false;config=readConfig(loadSave());showToast('Owner verification required.');exitRun();return;}config.sandbox=true;}
+  else {save=loadSave();if(!save.unlockedWeapons.includes(config.weapon))return;}
   modal = null;
   gameResult = null;
   if (engine) {
@@ -261,20 +245,20 @@ function renderHome() {
       <div>
         <div class="eyebrow">SCI-FI SURVIVAL ROGUELITE // LIVE BUILD</div>
         <h1>DEAD SIGNAL<span class="brand-dot">.</span></h1>
-        <p>Drop into the dark, build something lethal, and survive 20 escalating waves across seven hostile sectors. All artwork, audio, and progress run locally in your browser.</p>
+        <p>Survive up to ${MAX_WAVES} escalating waves across ${SECTORS.length} hostile sectors. Choose a 10-wave strike, 20-wave operation or 40-wave siege. Earn credits once per new sector and difficulty milestone.</p>
         <div class="btn-row">
           <button type="button" class="btn-primary" data-modal="loadout">DEPLOY →</button>
           <button type="button" class="btn-secondary" data-nav="armory">ARMORY</button>
           <button type="button" class="btn-secondary" data-modal="howto">CONTROLS</button>
         </div>
       </div>
-      <div class="hero-card">
+      <div class="hero-card">${ownerVerified?`<p class="ds-sandbox">OWNER SANDBOX · no credits, XP or ranked records</p>`:""}
         <h3>CURRENT LOADOUT</h3>
         <div class="kv-grid">
           <div class="kv-row"><span>WEAPON</span><strong>${esc(w.name)} (${esc(w.designation)})</strong></div>
           <div class="kv-row"><span>SECTOR</span><strong>${esc(s.number)} · ${esc(s.name)}</strong></div>
           <div class="kv-row"><span>DIFFICULTY</span><strong>${esc(d.name)} (${d.reward}×)</strong></div>
-          <div class="kv-row"><span>BEST WAVE</span><strong>${save.bestWave} / ${MAX_WAVES}</strong></div>
+          <div class="kv-row"><span>MISSION LENGTH</span><strong>${config.runLength} waves</strong></div><div class="kv-row"><span>BEST WAVE</span><strong>${save.bestWave} / ${MAX_WAVES}</strong></div>
           <div class="kv-row"><span>BEST SCORE</span><strong>${save.bestScore.toLocaleString()}</strong></div>
         </div>
       </div>
@@ -282,7 +266,7 @@ function renderHome() {
 
     <div class="section-head">
       <h2>Sectors</h2>
-      <p>Select your drop zone before deploying.</p>
+      <p>Select your drop zone. First-clear milestone rewards are shared across mission lengths; repeat clears earn no credits.</p>
     </div>
     <div class="card-grid sector-grid">
       ${SECTORS.map(
@@ -293,7 +277,7 @@ function renderHome() {
             <span class="tag" style="color:${esc(sec.color)}">${config.sector === sec.id ? "ACTIVE" : "AVAILABLE"}</span>
           </div>
           <h3>${esc(sec.name)}</h3>
-          <p>${esc(sec.description)}</p>
+          <p>${esc(sec.description)}</p><p class="ds-policy">${MILESTONES.filter(n=>save.claimedMilestones?.[sec.id+":"+config.difficulty+":"+n]).length}/${MILESTONES.length} milestones · ${esc(d.name)}</p>
           <div class="btn-row">
             <button type="button" class="btn-secondary" data-sector="${esc(sec.id)}">${config.sector === sec.id ? "SELECTED" : "SELECT"}</button>
           </div>
@@ -308,20 +292,20 @@ function renderArmory() {
   return `
     <div class="section-head">
       <h2>Armory</h2>
-      <p>${save.unlockedWeapons.length} / ${WEAPONS.length} weapons unlocked · ${save.credits.toLocaleString()} CR available</p><label for="armorySearch">Search weapon catalog</label><input id="armorySearch" type="search" placeholder="Weapon name, type, unlocked…" style="width:min(100%,350px)"><p id="armoryCount" role="status" style="margin:0"></p>
+      <p>${ownerVerified?"6 owner-only weapons · unranked test range":`${save.unlockedWeapons.length} / ${WEAPONS.length} weapons unlocked · ${save.credits.toLocaleString()} CR available`}</p><p>Exotic, Mythic and Transcendent weapons require both a cleared wave milestone and credits.</p><label for="armorySearch">Search weapon catalog</label><input id="armorySearch" type="search" placeholder="Weapon name, type, unlocked…" style="width:min(100%,350px)"><p id="armoryCount" role="status" style="margin:0"></p>
     </div>
     <div class="card-grid">
-      ${WEAPONS.map((w) => {
-        const unlocked = save.unlockedWeapons.includes(w.id);
+      ${visibleWeapons().map((w) => {
+        const unlocked = w.ownerOnly ? ownerVerified : save.unlockedWeapons.includes(w.id);
         const equipped = config.weapon === w.id;
         return `
           <article data-armory="${esc([w.name,w.type,w.designation,w.description,unlocked?"unlocked":"locked",equipped?"equipped":""].join(" ").toLowerCase())}" class="panel ${equipped ? "selected" : ""}">
             <div class="panel-top">
               <span class="tag">${esc(w.designation)} · ${esc(w.type)}</span>
-              <span class="tag" style="color:${esc(w.color)}">${equipped ? "EQUIPPED" : unlocked ? "UNLOCKED" : `${w.cost} CR`}</span>
+              <span class="tag" style="color:${esc(w.color)}">${equipped ? "EQUIPPED" : unlocked ? "UNLOCKED" : `${w.cost} CR${w.minWave?" · W"+w.minWave:""}`}</span>
             </div>
             <h3>${esc(w.name)}</h3>
-            <p>${esc(w.description)}</p>
+            <p>${esc(w.description)}</p><p class="ds-policy">${w.damage.toLocaleString()} DMG × ${w.pellets} · ${Math.round(w.damage*w.pellets/w.interval).toLocaleString()} base DPS${w.minWave?" · requires wave "+w.minWave:""}</p>
             <div class="stat-bars">
               <div class="stat-bar"><span>POWER</span><div class="bar-track"><div class="bar-fill" style="width:${w.stats[0]}%;background:${esc(w.color)}"></div></div></div>
               <div class="stat-bar"><span>ROF</span><div class="bar-track"><div class="bar-fill" style="width:${w.stats[1]}%;background:${esc(w.color)}"></div></div></div>
@@ -343,7 +327,7 @@ function renderGuide() {
   return `
     <div class="section-head">
       <h2>Field Guide</h2>
-      <p>Twelve hostile archetypes encountered across waves 1–20.</p>
+      <p>${ENEMIES.length} hostile archetypes across waves 1–${MAX_WAVES}. Boss contact every fifth wave.</p>
     </div>
     <div class="card-grid">
       ${ENEMIES.map(
@@ -401,7 +385,7 @@ function renderRecords() {
       }).join("")}
     </div>
 
-    <div class="section-head">
+    <div class="section-head"><h2>Campaign ledger</h2><p>${Object.keys(save.claimedMilestones||{}).length} / ${SECTORS.length*DIFFICULTIES.length*MILESTONES.length} first-clear milestones secured. Progress is retained even after old runs roll out of history.</p></div><div class="table-wrap"><table><thead><tr><th>Sector</th>${DIFFICULTIES.map(d=>`<th>${esc(d.name)}</th>`).join("")}</tr></thead><tbody>${SECTORS.map(s=>`<tr><th>${esc(s.name)}</th>${DIFFICULTIES.map(d=>`<td>${MILESTONES.filter(n=>save.claimedMilestones?.[s.id+":"+d.id+":"+n]).length}/${MILESTONES.length}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="section-head">
       <h2>Recent Runs</h2>
       <p>Showing last ${save.records.length} stored runs.</p>
     </div>
@@ -417,11 +401,11 @@ function renderRecords() {
                   .map(
                     (r) => `
                 <tr>
-                  <td style="color:${r.victory ? "var(--accent)" : "var(--danger)"}">${r.victory ? "VICTORY" : "KIA"}</td>
+                  <td style="color:${r.victory ? "var(--accent)" : "var(--danger)"}">${r.abandoned?"ABANDONED":r.victory ? "VICTORY" : "KIA"}</td>
                   <td>${esc(sectorById(r.sector).name)}</td>
                   <td>${esc(weaponById(r.weapon).name)}</td>
                   <td>${esc(diffById(r.difficulty).name)}</td>
-                  <td>${r.wave}</td>
+                  <td>${r.clearedWaves??r.wave}${r.maxWaves?"/"+r.maxWaves:""}</td>
                   <td>${r.kills}</td>
                   <td>${r.score.toLocaleString()}</td>
                   <td>+${r.credits}</td>
@@ -449,15 +433,15 @@ function renderModal() {
           </div>
           <div class="eyebrow">WEAPON</div>
           <div class="option-row">
-            ${WEAPONS.map((w) => {
-              const unlocked = save.unlockedWeapons.includes(w.id);
+            ${visibleWeapons().map((w) => {
+              const unlocked = w.ownerOnly ? ownerVerified : save.unlockedWeapons.includes(w.id);
               return `<button type="button" class="option-btn ${config.weapon === w.id ? "active" : ""}" data-pick-weapon="${esc(w.id)}" ${unlocked ? "" : "disabled"}>
                 <strong>${esc(w.name)}</strong>
                 <small>${unlocked ? esc(w.type) : `Locked · ${w.cost} CR`}</small>
               </button>`;
             }).join("")}
           </div>
-          <div class="eyebrow">SECTOR</div>
+          <div class="eyebrow">MISSION LENGTH</div><div class="option-row">${RUN_LENGTHS.map(n=>`<button type="button" class="option-btn ${config.runLength===n?"active":""}" data-pick-length="${n}"><strong>${n} WAVES</strong><small>${n===10?"Strike":n===20?"Operation":"Siege"}</small></button>`).join("")}</div><p class="ds-policy">First-clear credits: waves ${MILESTONES.join(", ")}. No abandon payout. Minimum combat and time required. ${config.sandbox?"Sandbox: all progress disabled.":""}</p><div class="eyebrow">SECTOR</div>
           <div class="option-row">
             ${SECTORS.map(
               (s) => `<button type="button" class="option-btn ${config.sector === s.id ? "active" : ""}" data-pick-sector="${esc(s.id)}">
@@ -616,7 +600,7 @@ function renderGame() {
     hpBar.style.width = `${Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100))}%`;
     xpLabel.textContent = `LVL ${snap.level} · XP ${Math.floor(snap.xp)} / ${snap.xpNeed}`;
     xpBar.style.width = `${Math.max(0, Math.min(100, (snap.xp / snap.xpNeed) * 100))}%`;
-    waveEl.textContent = `WAVE ${String(snap.wave).padStart(2, "0")} / ${MAX_WAVES}`;
+    waveEl.textContent = `WAVE ${String(snap.wave).padStart(2, "0")} / ${snap.maxWaves}`;
     metaEl.textContent = `${formatTime(snap.time)} · ${snap.kills} KILLS · ${snap.score.toLocaleString()} PTS`;
     if (snap.boss) {
       bossBar.hidden = false;
@@ -653,7 +637,7 @@ function renderGame() {
             <div class="setting-row"><label for="pausedVisibility">Arena visibility <strong data-visibility-label>${Math.round(save.settings.visibility*100)}%</strong></label><input type="range" id="pausedVisibility" min="0" max="1" step="0.05" data-setting="visibility" value="${save.settings.visibility}"></div>
             <div class="btn-row" style="margin-top:16px">
               <button type="button" class="btn-primary" id="ovResume">RESUME</button>
-              <button type="button" class="btn-danger" id="ovQuit">ABANDON &amp; SAVE</button>
+              <button type="button" class="btn-danger" id="ovQuit">ABANDON · NO REWARD</button>
             </div>
           </div>`;
         document.getElementById("ovResume").onclick = () => engine?.resume();
@@ -693,11 +677,11 @@ function renderGame() {
         overlay.innerHTML = `
           <div class="overlay-box">
             <div class="eyebrow" style="color:${rec.victory ? "var(--accent)" : "var(--danger)"}">${rec.victory ? "EXTRACTION COMPLETE" : "SIGNAL LOST"}</div>
-            <h2>${rec.victory ? "Victory" : "Run Over"}</h2>
+            <h2>${rec.victory ? "Victory" : "Run Over"}</h2><p>${esc(rec.rewardNote||"")}</p>
             <div class="stats-row" style="margin-top:16px">
               <div class="stat-box"><span>SCORE</span><b>${rec.score.toLocaleString()}</b></div>
               <div class="stat-box"><span>CREDITS</span><b>+${rec.credits}</b></div>
-              <div class="stat-box"><span>WAVE</span><b>${rec.wave} / ${MAX_WAVES}</b></div>
+              <div class="stat-box"><span>WAVE</span><b>${rec.wave} / ${rec.maxWaves||config.runLength}</b></div>
               <div class="stat-box"><span>KILLS</span><b>${rec.kills}</b></div>
               <div class="stat-box"><span>TIME</span><b>${formatTime(rec.time)}</b></div>
             </div>
@@ -764,7 +748,7 @@ function renderGame() {
 root.addEventListener("input",e=>{
  if(e.target.id!=="armorySearch")return;const query=e.target.value.trim().toLowerCase();let found=0;
  for(const n of root.querySelectorAll("[data-armory]")){n.hidden=!n.dataset.armory.includes(query);if(!n.hidden)found++}
- document.getElementById("armoryCount").textContent=found+" of "+WEAPONS.length+" weapons";
+ document.getElementById("armoryCount").textContent=found+" of "+visibleWeapons().length+" weapons";
 });
 // Event delegation for command center UI
 root.addEventListener("click", (e) => {
@@ -807,6 +791,7 @@ root.addEventListener("click", (e) => {
     render();
     return;
   }
+  const pickLength=target.closest("[data-pick-length]");if(pickLength){const n=Number(pickLength.dataset.pickLength);if(RUN_LENGTHS.includes(n)){config={...config,runLength:n};persistConfig();render()}return;}
   const pickS = target.closest("[data-pick-sector]");
   if (pickS) {
     config = { ...config, sector: pickS.dataset.pickSector };
@@ -841,8 +826,10 @@ root.addEventListener("click", (e) => {
         ...DEFAULT_SAVE,
         settings: { ...save.settings },
         records: [],
+        claimedMilestones: {},
         unlockedWeapons: [...DEFAULT_SAVE.unlockedWeapons],
       };
+      ownerVerified=false;
       config = { ...DEFAULT_CONFIG };
       persistSave();
       persistConfig();
@@ -887,4 +874,7 @@ window.addEventListener("keydown", (e) => {
 
 window.nexusOnProfileOpen=()=>engine?.pause();
 window.nexusBeforeAccountSwitch=()=>{if(engine&&["running","paused","upgrade"].includes(engine.status))throw Error("Finish or abandon and save this run before switching profiles.");};
-render();
+if(ownerWeapon){
+  root.textContent="Verifying owner sandbox access…";
+  verifyOwner().then(ok=>{ownerVerified=ok;if(ok){config={...config,weapon:ownerWeapon.id,sandbox:true,runLength:40};page="play";modal="loadout";}else showToast("Owner-only weapons require the verified Google owner account.");render()});
+}else render();

@@ -811,3 +811,6 @@ th {
 #armorySearch{box-sizing:border-box;width:100%;max-width:32rem;background:#101b2b;color:#edf6ff;border:1px solid #50647c;border-radius:8px;padding:10px 12px;margin:8px 0 12px;font:inherit}#armorySearch::placeholder{color:#a8b8cc}#armorySearch:focus-visible{outline:2px solid #7ef2c8;outline-offset:2px}
 
 .sector-grid>article:last-child{grid-column:1/-1}@media(max-width:800px){.sector-grid>article:last-child{grid-column:auto}}
+
+/* Campaign and armory polish */
+.ds-policy{font-size:12px;color:var(--muted);line-height:1.5}.ds-sandbox{color:#ffd98a;border:1px solid #c89957;border-radius:8px;padding:10px;background:#3d2b19;font-weight:750}#armorySearch{background:var(--panel,#18221b);color:var(--ink,#e6f3df);border:1px solid #536650;border-radius:8px;padding:10px 12px;font:inherit}.option-row{max-height:260px;overflow:auto;scrollbar-gutter:stable}.modal{max-height:calc(100dvh - 28px);overflow:auto}.sector-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}

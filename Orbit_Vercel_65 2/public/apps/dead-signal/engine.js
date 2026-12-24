@@ -1,4 +1,4 @@
-import { DIFFICULTIES, SECTORS, UPGRADES, WEAPONS, ENEMIES, MAX_WAVES } from "./data.js";
+import { DIFFICULTIES, SECTORS, UPGRADES, ALL_WEAPONS, ENEMIES, MAX_WAVES, RUN_LENGTHS } from "./data.js";
 import { GameAudio } from "./audio.js";
 const WORLD_W = 2400;
 const WORLD_H = 1800;
@@ -85,9 +85,14 @@ export class GameEngine {
     this.settings = settings;
     this.onUpdate = onUpdate;
     this.onEnd = onEnd;
-    this.weapon = WEAPONS.find((w) => w.id === config.weapon);
+    this.weapon = ALL_WEAPONS.find((w) => w.id === config.weapon);
+    if(!this.weapon || (this.weapon.ownerOnly&&!config.sandbox))throw Error('Invalid weapon selection');
+    this.maxWaves=RUN_LENGTHS.includes(config.runLength)?config.runLength:MAX_WAVES;
+    this.clearedWaves=0;
+    this.abandoned=false;
     this.sector = SECTORS.find((s) => s.id === config.sector);
-    this.difficulty = DIFFICULTIES.find((d) => d.id === config.difficulty);
+    const base=DIFFICULTIES.find((d) => d.id === config.difficulty);
+    this.difficulty={...base,health:base.health*(this.sector.health||1),count:base.count*(this.sector.count||1)};
     this.audio = new GameAudio(settings);
     this.audio.init();
     this.announcement = `${this.sector.name} // STAY ALIVE`;
@@ -239,7 +244,7 @@ export class GameEngine {
   }
 
   abandon() {
-    if (!this.ended) this.finish(false);
+    if (!this.ended) {this.abandoned=true;this.finish(false);}
   }
 
   dash() {
@@ -456,7 +461,7 @@ export class GameEngine {
       this.spawnEnemy("boss");
       this.bossSpawned = true;
       this.announcement =
-        this.wave === MAX_WAVES
+        this.wave === this.maxWaves
           ? "THE OVERSEER // FINAL CONTACT"
           : "WARNING // THE WARDEN APPROACHES";
       this.announcementTimer = 5;
@@ -464,8 +469,9 @@ export class GameEngine {
       this.audio.wave();
     }
     const liveBoss = this.enemies.some((e) => e.type === "boss" && !e.dead);
-    if (this.waveTime >= this.waveDuration && !liveBoss) {
-      if (this.wave >= MAX_WAVES) {
+    if (this.waveTime >= this.waveDuration && !liveBoss && (this.wave%5!==0||this.bossSpawned)) {
+      this.clearedWaves=this.wave;
+      if (this.wave >= this.maxWaves) {
         this.finish(true);
         return;
       }
@@ -509,7 +515,8 @@ export class GameEngine {
   shoot() {
     const p = this.player;
     const w = this.weapon;
-    const count = w.pellets + this.upgrade("multishot");
+    if(w.global){for(const enemy of [...this.enemies])if(!enemy.dead)this.damageEnemy(enemy,w.damage,false);this.shotTimer=w.interval;this.audio.shoot(true);return;}
+    const count = Math.min(12,w.pellets + this.upgrade("multishot"));
     const spread = w.spread + this.upgrade("multishot") * 0.1;
     for (let i = 0; i < count; i++) {
       const angle =
@@ -540,7 +547,7 @@ export class GameEngine {
         explosive: w.id === "nova" || !!w.explosive,
       });
     }
-    this.shotTimer = w.interval * Math.pow(0.85, this.upgrade("firerate"));
+    this.shotTimer = Math.max(.055,w.interval * Math.pow(0.85, this.upgrade("firerate")));
     this.audio.shoot(
       w.id === "nova" || w.id === "scatter" || w.id === "longshot",
     );
@@ -559,7 +566,11 @@ export class GameEngine {
     let type = forceType || "crawler";
     if (!forceType) {
       const roll = Math.random();
-      if(this.wave>=15&&roll<.09)type="herald";
+      if(this.wave>=32&&roll<.09)type="titan";
+      else if(this.wave>=26&&roll<.12)type="mender";
+      else if(this.wave>=22&&roll<.15)type="artillery";
+      else if(this.wave>=18&&roll<.19)type="stalker";
+      else if(this.wave>=15&&roll<.24)type="herald";
       else if(this.wave>=12&&roll<.17)type="guardian";
       else if(this.wave>=9&&roll<.25)type="bomber";
       else if(this.wave>=7&&roll<.32)type="sentinel";
@@ -584,6 +595,7 @@ export class GameEngine {
       splitter: [95, 80, 18, 19],
       fragment: [18, 160, 8, 8],
       charger:[65,94,19,15],sentinel:[86,52,16,20],wisp:[19,172,9,9],bomber:[115,60,20,22],guardian:[260,46,28,28],herald:[155,53,21,24],
+      stalker:[140,122,25,18],artillery:[220,42,28,23],mender:[260,60,12,21],titan:[850,49,43,37],
       boss: [1800+this.wave*145, 54, 32, 49],
     };
     const [hp, speed, damage, bodyRadius] = stats[type];
@@ -657,7 +669,7 @@ export class GameEngine {
       e.angle = Math.atan2(p.y - e.y, p.x - e.x);
       const distance = dist(e, p);
       let speed = e.speed;
-      if (["spitter","sentinel","herald"].includes(e.type) && distance < 350)
+      if (["spitter","sentinel","herald","artillery","mender"].includes(e.type) && distance < 350)
         speed = distance < 230 ? -e.speed * 0.7 : 0;
       if(e.type==="wisp"){e.angle+=Math.sin(e.phase*2)*.6}
       if(e.type==="charger"&&e.attack<=0&&distance<430){e.vx+=Math.cos(e.angle)*410;e.vy+=Math.sin(e.angle)*410;e.attack=3.8;this.rings.push({x:e.x,y:e.y,radius:10,max:48,life:.45,color:"#efb875",width:2})}
@@ -690,7 +702,11 @@ export class GameEngine {
             e.vy += Math.sin(e.angle) * 450;
           }
         }
-      } else if(e.type==="sentinel"&&e.attack<=0&&distance<700){for(let j=-1;j<=1;j++)this.enemyBullet(e,e.angle+j*.18,245,12,4);e.attack=3.2}
+      } else if(e.type==="stalker"&&e.attack<=0&&distance<500){e.vx+=Math.cos(e.angle)*580;e.vy+=Math.sin(e.angle)*580;e.attack=3.2}
+      else if(e.type==="artillery"&&e.attack<=0&&distance<850){for(let j=-3;j<=3;j++)this.enemyBullet(e,e.angle+j*.16,260,15,5);e.attack=3.6}
+      else if(e.type==="mender"&&e.attack<=0){for(const other of this.enemies)if(other!==e&&!other.dead&&dist(e,other)<190)other.hp=Math.min(other.maxHp,other.hp+other.maxHp*.08);e.attack=4}
+      else if(e.type==="titan"&&e.attack<=0&&distance<600){for(let k=0;k<10;k++)this.enemyBullet(e,k*TAU/10,190,18,6);e.attack=3.6}
+      else if(e.type==="sentinel"&&e.attack<=0&&distance<700){for(let j=-1;j<=1;j++)this.enemyBullet(e,e.angle+j*.18,245,12,4);e.attack=3.2}
       else if(e.type==="herald"&&e.attack<=0&&distance<750){this.enemyBullet(e,e.angle,290,16,5);if(this.enemies.length<105)this.spawnEnemy("wisp",{x:e.x+20,y:e.y+20});e.attack=5.2}
       else if (e.type === "spitter" && e.attack <= 0 && distance < 700) {
         this.enemyBullet(e, e.angle, 220, 12, 5);
@@ -959,7 +975,7 @@ export class GameEngine {
       this.shake = 16;
       this.flash = 0.2;
       this.announcement =
-        this.wave === MAX_WAVES
+        this.wave === this.maxWaves
           ? "THREAT ELIMINATED // HOLD FOR EXTRACTION"
           : "WARDEN DOWN // KEEP GOING";
       this.announcementTimer = 4;
@@ -1179,19 +1195,13 @@ export class GameEngine {
       level: this.level,
       time: this.time,
       score: Math.floor(this.score * this.difficulty.reward),
-      credits: Math.floor(
-        (30 +
-          this.kills * 1.6 +
-          (this.wave - 1) * 20 +
-          this.bosses * 100 +
-          (victory ? 300 : 0)) *
-          this.difficulty.reward,
-      ),
+      credits: 0,
+      clearedWaves:this.clearedWaves, maxWaves:this.maxWaves, abandoned:this.abandoned, sandbox:!!this.config.sandbox,
       victory,
       bosses: this.bosses,
     };
-    this.emit();
     this.onEnd(record);
+    this.emit();
   }
 
   emit() {
@@ -1213,10 +1223,10 @@ export class GameEngine {
       dashMax: this.dashMax(),
       nova: this.player.novaCooldown,
       novaMax: this.novaMax(),
-      regen:this.player.regenCooldown,regenTime:this.player.regenTime,regenMax:this.regenMax(),maxWaves:MAX_WAVES,
+      regen:this.player.regenCooldown,regenTime:this.player.regenTime,regenMax:this.regenMax(),maxWaves:this.maxWaves,
       boss: boss
         ? {
-            name: this.wave === MAX_WAVES ? "THE OVERSEER" : "THE WARDEN",
+            name: this.wave === this.maxWaves ? "THE OVERSEER" : "THE WARDEN",
             hp: boss.hp,
             maxHp: boss.maxHp,
           }
@@ -1861,7 +1871,7 @@ export class GameEngine {
       c.stroke();
       c.fillStyle = "#1d241c";
       c.fillRect(-r, -20, 14, 40);
-    } else if (e.type === "brute") {
+    } else if (e.type === "brute" || e.type==="titan") {
       c.fillRect(-r * 0.8, -r, r * 1.5, r * 2);
       c.strokeRect(-r * 0.8, -r, r * 1.5, r * 2);
       c.fillStyle = "#332d25";
