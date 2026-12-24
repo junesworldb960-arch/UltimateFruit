@@ -28,6 +28,7 @@ self.addEventListener('fetch',e=>{
  const url=new URL(req.url),path=req.url.slice(scope.length).split('?')[0]
  // These bypass the shell cache: repair, config, account API, session APIs, service worker.
  if(path.startsWith('api/')||['refresh','refresh.html','cloud-check','cloud-check.html','google-config.json','sw.js'].includes(path))return
+ if(req.mode==='navigate'&&/(^|\/)index\.html$/.test(path)){url.pathname=url.pathname.slice(0,-10);e.respondWith(Response.redirect(url.href,308));return}
  const file=names.get(path)
  if(!file)return
  e.respondWith((async()=>{
